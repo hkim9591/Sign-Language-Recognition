@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS 7641 Project Proposal</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            line-height: 1.6;
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        p {
+            text-align: justify;
+        }
+        ul {
+            margin-left: 20px;
+        }
+        .section {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CS 7641 Project Proposal</h1>
+    <h2>Sign Language Recognition (SLR) Using Hybrid Deep Learning Techniques</h2>
+
+    <div class="section">
+        <h2>Introduction & Literature Review</h2>
+        <p>Sign language recognition is vital for bridging communication gaps for the 430 million people worldwide affected by hearing loss [1]. 
+        This project presents a novel framework combining supervised and unsupervised deep learning approaches for isolated sign language recognition 
+        using the Google Isolated Sign Language Recognition dataset.</p>
+        <p>Recent studies underscore the importance of robust temporal and spatiotemporal modeling. For example, Camgoz et al. [2] employed transformer 
+        architectures to capture complex temporal dynamics, while Huang et al. [3] integrated CNN and LSTM networks to enhance spatiotemporal feature 
+        extraction. Additionally, Zhou et al. [4] introduced a contrastive learning approach that effectively pre-trains on unlabeled video data, 
+        thereby reducing dependency on large annotated datasets.</p>
+    </div>
+
+    <div class="section">
+        <h2>Dataset Description</h2>
+        <p>The Google Isolated Sign Language Recognition dataset consists of annotated video clips capturing individual sign gestures under varied conditions. 
+        Each video is accompanied by comprehensive annotations, enabling in-depth spatial and temporal analysis.</p>
+        <p>Dataset details and access can be found at <a href="https://github.com/pradhyumn/Isolated-sign-language-recognition" target="_blank">Google ISR Dataset</a>.</p>
+    </div>
+
+    <div class="section">
+        <h2>Problem Definition & Motivation</h2>
+        <p>Current sign language recognition models often struggle to capture the intricate, multimodal nature of sign languages—which involve hand movements, 
+        facial expressions, and body language—leading to communication barriers for the deaf community [1]. This project aims to develop a robust SLR model 
+        that accurately translates sign gestures into text, thus enhancing real-time communication and social inclusion.</p>
+    </div>
+
+    <div class="section">
+        <h2>Methods</h2>
+
+        <h3>Data Preprocessing</h3>
+        <ul>
+            <li><b>Cleaning:</b> Remove duplicates, incomplete entries, and formatting errors.</li>
+            <li><b>Frame Processing:</b> Resize video frames and normalize pixel values.</li>
+            <li><b>Augmentation:</b> Apply rotations, scaling, and other transformations for better generalization.</li>
+            <li><b>Region Extraction:</b> Use computer vision techniques to extract key portions from each frame.</li>
+        </ul>
+
+        <h3>Feature Extraction</h3>
+        <ul>
+            <li><b>Spatial Features:</b> Use a pre-trained MobileNetV2 CNN to extract spatial features.</li>
+            <li><b>Temporal Features:</b> Feed sequential spatial features into an LSTM network for motion recognition.</li>
+            <li><b>Dimensionality Reduction:</b> Apply PCA to reduce dimensionality and noise in keypoint data.</li>
+        </ul>
+
+        <h3>Model Architecture</h3>
+        <ul>
+            <li><b>Hybrid Framework:</b> Combine a CNN (MobileNetV2) with an attention-based LSTM.</li>
+            <li><b>Attention Mechanism:</b> Enhance gesture recognition by prioritizing key cues from LSTM outputs.</li>
+        </ul>
+
+        <p>This framework integrates supervised methods (CNN, LSTM) with unsupervised techniques (PCA) to efficiently process sign language data.</p>
+    </div>
+
+    <div class="section">
+        <h2>Expected Results & Evaluation</h2>
+        <p>The model’s performance will be assessed using several quantitative metrics:</p>
+        <ul>
+            <li><b>Accuracy:</b> Overall correctness of gesture classification.</li>
+            <li><b>Precision, Recall, & F1-Score:</b> Evaluate the balance between false positives and false negatives.</li>
+            <li><b>Word Error Rate (WER) & Sign Error Rate (SER):</b> Measure errors in sequence predictions.</li>
+            <li><b>Processing Time:</b> Ensure real-time applicability.</li>
+        </ul>
+        <p>Our goal is to achieve over 90% accuracy with low WER and SER while maintaining efficient processing times. 
+        Sustainability will be ensured by optimizing computational resources, and ethical considerations will be addressed by ensuring diverse representation in training datasets.</p>
+    </div>
+
+    <div class="section">
+        <h2>References</h2>
+        <ul>
+            <li>[1] “Deafness and hearing loss.” WHO, Feb. 20, 2025. <a href="https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss" target="_blank">WHO Fact Sheet</a>.</li>
+            <li>[2] N. C. Camgoz et al., “Neural Sign Language Translation,” in Proc. CVPR, 2020.</li>
+            <li>[3] J. Huang, W. Zhou, Y. Li, and M. Li, “Video-based Sign Language Recognition with CNN and LSTM,” IEEE, 2018.</li>
+            <li>[4] H. Zhou et al., “Contrastive Learning for Sign Language Recognition,” in Proc. ICML, 2022.</li>
+            <li>[5] D. Kumari and R. S. Anand, “Isolated Video-Based Sign Language Recognition Using a Hybrid CNN-LSTM Framework Based on Attention Mechanism,” <i>Electronics</i>, vol. 13, no. 7, Jan. 2024.</li>
+        </ul>
+    </div>
+
+</body>
+</html>
