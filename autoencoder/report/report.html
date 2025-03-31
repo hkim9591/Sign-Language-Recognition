@@ -53,17 +53,28 @@
     
     <h2>1. Introduction</h2>
     <p>
-        This report documents our progress in developing and evaluating autoencoders to reduce the dimensionality of facial keypoints data extracted from a human skeleton dataset. By focusing on the x and y coordinates of facial landmarks, we aim to learn compact representations that capture the essential structure of the face. Our work involves experimenting with different network architectures, activation functions, and bottleneck sizes to determine the best configuration for accurate reconstruction and meaningful feature extraction.
+        This report documents our progress in developing and evaluating <strong>autoencoders</strong> to reduce the dimensionality of facial keypoints data extracted from a human skeleton dataset. Autoencoders are a type of neural network designed to learn efficient, compact representations of data in an unsupervised manner. They work by encoding the input data into a lower-dimensional latent space (bottleneck) and then decoding it to reconstruct the original input. This process forces the network to learn the most important features of the data.
+    </p>
+    <p>
+        For our task, where the data consists solely of x and y coordinates of facial landmarks, autoencoders are particularly well-suited because they can:
+    </p>
+    <ul>
+        <li><strong>Reduce Noise:</strong> By learning a compact representation, autoencoders can help filter out noise and redundant information.</li>
+        <li><strong>Capture Essential Features:</strong> The bottleneck forces the model to focus on the most critical features necessary for accurate reconstruction.</li>
+    </ul>
+    <p>
+        We utilize a straightforward fully connected feedforward network as our autoencoder, systematically exploring variations in network depth, activation functions, and bottleneck sizes. The encoder and decoder are designed as mirror images of each other, ensuring a symmetric structure that facilitates efficient data compression and reconstruction. Our goal is to identify the optimal configuration that achieves high reconstruction accuracy while effectively capturing meaningful features in a compressed representation.
     </p>
     
     <h2>2. Dataset Description</h2>
     <p>
-        The dataset consists of human skeleton keypoints with a special focus on facial landmarks. Each sample contains:
+        For this project, we utilize an American Sign Language (ASL) dataset consisting of multiple videos, each containing a variable number of frames. Each frame provides x, y, and z coordinates for facial landmarks, right-hand and left-hand landmarks, and full-body pose landmarks. However, certain frames include 'NaN' values for landmarks that were either not visible or could not be reliably tracked.
     </p>
-    <ul>
-        <li><strong>Keypoint Coordinates:</strong> The x and y coordinates for each facial keypoint.</li>
-        <li><strong>Preprocessing:</strong> Data normalization and standardization were applied to ensure uniform scaling across features.</li>
-    </ul>
+
+    <p>
+        To train our face landmark autoencoder, we curated a refined dataset by extracting only the x and y coordinates of the facial landmarks from all frames across all videos. Frames containing 'NaN' values were excluded to ensure a clean and complete dataset, allowing the autoencoder to learn meaningful feature representations without missing data interference.
+    </p>
+
     <p>
         The primary goal is to compress the high-dimensional input data while retaining the geometric and structural characteristics of the face.
     </p>
@@ -72,13 +83,19 @@
     
     <h3>3.1. Autoencoder Architecture</h3>
     <p>
-        Each experiment is organized within its own folder in the report archive. Inside these folders, the <code>architecture.txt</code> file outlines the base architecture used. Common elements include:
+        For our experiments, we designed a fully connected autoencoder using varying numbers of Linear layers to determine the optimal architecture for compressing and reconstructing facial keypoints. All models employed the ReLU activation function across all layers to introduce non-linearity and facilitate effective feature learning.
+    </p>
+    <p>
+        We evaluated three different architectures:
     </p>
     <ul>
-        <li><strong>Encoder:</strong> Several dense or convolutional layers that progressively reduce dimensionality.</li>
-        <li><strong>Bottleneck:</strong> A layer (or layers) representing the compressed latent space. Each experiment contains subfolders (e.g., <code>b_10</code> for a 10-dimensional bottleneck).</li>
-        <li><strong>Decoder:</strong> A mirror of the encoder aimed at reconstructing the original input from the latent space.</li>
+        <li><strong>4-layer autoencoder:</strong> Progressively reduces dimensions from input → 300 → 200 → 100 → bottleneck size, with a symmetric decoder.</li>
+        <li><strong>3-layer autoencoder:</strong> Compresses input to 200 → 100 → bottleneck size, then mirrors this structure in the decoder.</li>
+        <li><strong>2-layer autoencoder:</strong> A minimal model reducing input directly to 200 → bottleneck size, with a symmetric decoder.</li>
     </ul>
+    <p>
+        By systematically varying both network depth and bottleneck size, we aimed to identify the optimal configuration for effective facial keypoint compression while maintaining reconstruction accuracy.
+    </p>
     
     <h3>3.2. Activation Functions</h3>
     <p>
@@ -88,13 +105,16 @@
         <li><strong>Learning Dynamics:</strong> How quickly the model converges during training.</li>
         <li><strong>Reconstruction Quality:</strong> The ability of the network to reproduce the original facial keypoints accurately.</li>
     </ul>
+    <p>
+        For this experiment, we utilized the 2-layer autoencoder architecture described above with various activation functions.
+    </p>
     
     <h3>3.3. Visualization and Training Metrics</h3>
     <p>
         For each experiment, visualization scripts were run to generate:
     </p>
     <ul>
-        <li><strong>Reconstruction Visualizations:</strong> Output images in the <code>viz</code> folder that compare the original and reconstructed keypoints.</li>
+        <li><strong>Reconstruction Visualizations:</strong> To visually assess the model's performance, we overlaid the reconstructed landmark data onto the ground truth landmarks for 10 randomly selected frames from the validation set. This qualitative evaluation provides insight into whether the autoencoder is effectively capturing meaningful features and accurately reconstructing the input data.</li>
         <li><strong>Training and Validation Plots:</strong> Graphs showing the progression of loss during training and validation phases, which help assess the model’s performance and potential overfitting.</li>
     </ul>
     
@@ -182,7 +202,6 @@
     
     <h3>5.2. Data Augmentation and Preprocessing</h3>
     <ul>
-        <li><strong>Data Enrichment:</strong> Introduce synthetic variations or additional keypoints to improve the model's robustness.</li>
         <li><strong>Normalization Techniques:</strong> Experiment with different normalization and data augmentation strategies to enhance generalization.</li>
     </ul>
     
@@ -192,41 +211,10 @@
         <li><strong>Application Integration:</strong> Test the compressed representations in downstream tasks such as facial recognition or emotion analysis to validate their practical utility.</li>
     </ul>
     
-    <h2>6. Additional Considerations</h2>
-    
-    <h3>6.1. Documentation and Reproducibility</h3>
-    <ul>
-        <li><strong>Code Documentation:</strong> Ensure that all scripts (training, visualization) are well-documented to facilitate future reproducibility.</li>
-        <li><strong>Report Organization:</strong> Maintain a clear folder structure (as demonstrated in the current report archive) to easily navigate through different experiments.</li>
-    </ul>
-    
-    <h3>6.2. Collaborative Feedback</h3>
-    <ul>
-        <li><strong>Peer Review:</strong> Gather feedback from colleagues to further refine model architectures and experimental protocols.</li>
-        <li><strong>Iteration Plan:</strong> Develop a roadmap for subsequent experiments based on the insights gained from the current set of results.</li>
-    </ul>
-    
-    <h2>7. Conclusion</h2>
+    <h2>6. Conclusion</h2>
     <p>
         This progress report summarizes the systematic exploration of autoencoder architectures for dimensionality reduction on facial keypoints data. The experiments have highlighted that a model with a 10-dimensional bottleneck using ReLU activation strikes the best balance between reconstruction quality and latent space compactness. With promising initial results, future work will focus on refining the architecture, exploring advanced models, and integrating the learned representations into broader applications.
     </p>
-    
-    <div class="figure">
-        <img src="path/to/training_plot.png" alt="Training and Validation Loss Plot">
-        <div class="caption">Figure 1: Training and validation loss plot of the best performing model.</div>
-    </div>
-    
-    <div class="figure">
-        <img src="path/to/reconstruction_example.png" alt="Reconstruction Example">
-        <div class="caption">Figure 2: Side-by-side comparison of original and reconstructed facial keypoints.</div>
-    </div>
-    
-    <div class="figure">
-        <img src="path/to/latent_space_scatter.png" alt="Latent Space Scatter Plot">
-        <div class="caption">Figure 3: Scatter plot of the latent space representations.</div>
-    </div>
-    
-    <p><em>Note: Replace the image source paths with the actual paths to the visualization images from the report archive.</em></p>
-    
+
 </body>
 </html>
