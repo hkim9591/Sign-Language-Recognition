@@ -1,0 +1,15 @@
+self.encoder = nn.Sequential(
+    nn.Linear((FACE_IDX_END - FACE_IDX_START) * 2, 200),  # Increase width
+    nn.ReLU(),
+    nn.Linear(200, 100),
+    nn.ReLU(),
+    nn.Linear(100, bottleneck_size),  # Additional layer for a deeper representation
+)
+
+self.decoder = nn.Sequential(
+    nn.Linear(bottleneck_size, 100),  # Match encoder size
+    nn.ReLU(),
+    nn.Linear(100, 200),
+    nn.ReLU(),
+    nn.Linear(200, (FACE_IDX_END - FACE_IDX_START) * 2)
+)
