@@ -1,0 +1,4 @@
+Final validation loss for bottleneck 100: 5.5223503295565024e-05
+Final validation loss for bottleneck 50: 4.680753409047611e-05
+Final validation loss for bottleneck 25: 6.518564623547718e-05
+Final validation loss for bottleneck 10: 4.842127236770466e-05

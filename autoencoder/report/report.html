@@ -120,77 +120,7 @@
     
     <h2>4. Experiments and Results</h2>
     
-    <h3>4.1. Overview of Experiments</h3>
-    <p>
-        Multiple experiments were conducted varying:
-    </p>
-    <ul>
-        <li><strong>Architecture Depth and Width:</strong> Changes in the number of layers and neurons per layer.</li>
-        <li><strong>Bottleneck Sizes:</strong> Subfolders such as <code>b_10</code>, <code>b_20</code>, etc., allowed us to assess how different latent space dimensions affect performance.</li>
-        <li><strong>Activation Functions:</strong> Comparisons across ReLU, sigmoid, and tanh to find the best nonlinear mapping.</li>
-    </ul>
     
-    <h3>4.2. Key Findings</h3>
-    <p>
-        <strong>Model Performance:</strong><br>
-        The experiment with a <strong>bottleneck size of 10</strong> using a base architecture defined in the corresponding <code>architecture.txt</code> file and employing the <strong>ReLU activation function</strong> delivered the best performance overall. This model showed:
-    </p>
-    <ul>
-        <li><strong>Lowest Reconstruction Error:</strong> Training and validation loss plots indicated a smooth convergence with minimal overfitting.</li>
-        <li><strong>Effective Compression:</strong> The 10-dimensional latent space captured the essential features of the facial keypoints, as seen in the visualizations.</li>
-    </ul>
-    <p>
-        <strong>Training and Validation Behavior:</strong><br>
-        The training and validation loss curves from the best model (see Figure 1 below) suggest robust learning with a consistent decrease in error over epochs, indicating that the selected architecture and activation function provide a balanced trade-off between capacity and generalization.
-    </p>
-    <p>
-        <strong>Visualization Insights:</strong><br>
-        Visual outputs from the <code>viz</code> folder demonstrate that the autoencoder accurately reconstructs the facial structure. In particular:
-    </p>
-    <ul>
-        <li><strong>Figure 2:</strong> Shows a side-by-side comparison of original and reconstructed keypoints, highlighting that critical facial features (e.g., eyes, nose, mouth contours) are preserved.</li>
-        <li><strong>Figure 3:</strong> Displays a scatter plot of the latent space representations, which clusters similar facial structures together, suggesting that the autoencoder has learned meaningful features.</li>
-    </ul>
-    <p>
-        <em>Note: Figures 1–3 represent selected visualizations from the report archive. They illustrate training curves, reconstruction examples, and latent space embeddings, respectively.</em>
-    </p>
-    
-    <h3>4.3. Comparative Analysis</h3>
-    <table>
-        <tr>
-            <th>Experiment (Folder)</th>
-            <th>Bottleneck Size</th>
-            <th>Activation Function</th>
-            <th>Key Observation</th>
-        </tr>
-        <tr>
-            <td>Experiment A</td>
-            <td>10</td>
-            <td>ReLU</td>
-            <td>Best reconstruction; lowest loss</td>
-        </tr>
-        <tr>
-            <td>Experiment B</td>
-            <td>20</td>
-            <td>ReLU</td>
-            <td>Higher loss; less compact latent</td>
-        </tr>
-        <tr>
-            <td>Experiment C</td>
-            <td>10</td>
-            <td>Sigmoid</td>
-            <td>Slower convergence; slight blurring</td>
-        </tr>
-        <tr>
-            <td>Experiment D</td>
-            <td>15</td>
-            <td>tanh</td>
-            <td>Moderate performance; mixed results</td>
-        </tr>
-    </table>
-    <p>
-        The table indicates that the combination of a 10-dimensional bottleneck with the ReLU activation function (Experiment A) stands out in both convergence and reconstruction quality.
-    </p>
     
     <h2>5. Future Work</h2>
     
@@ -212,9 +142,7 @@
     </ul>
     
     <h2>6. Conclusion</h2>
-    <p>
-        This progress report summarizes the systematic exploration of autoencoder architectures for dimensionality reduction on facial keypoints data. The experiments have highlighted that a model with a 10-dimensional bottleneck using ReLU activation strikes the best balance between reconstruction quality and latent space compactness. With promising initial results, future work will focus on refining the architecture, exploring advanced models, and integrating the learned representations into broader applications.
-    </p>
+    
 
 </body>
 </html>
