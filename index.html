@@ -63,11 +63,11 @@
         preventing data leakage by ensuring that samples from the same participant do not appear in both sets. Finally, the processed training and validation data are saved separately, 
         with key statistics recorded for verification. This approach ensures data consistency, efficient storage, and reproducibility.</p>
         
-        <p>Then, we apply Principal Component Analysis (PCA), an unsupervised learning method, to reduce the dimensionality of the keypoint data while preserving essential variance. 
+        <p>Then, we apply <strong>Principal Component Analysis (PCA)</strong>, an unsupervised learning method, to reduce the dimensionality of the keypoint data while preserving essential variance. 
         This step helps eliminate redundancy and noise, improving computational efficiency and potentially enhancing model performance by focusing on the most informative features. 
         The transformed data retains the key structural patterns necessary for downstream tasks while significantly reducing the complexity of the input space.
                 
-        <p>Alternatively, we designed an Autoencoder to learn a compact, data-driven representation of the keypoint data. Unlike PCA, the Autoencoder captures nonlinear relationships 
+        <p>Alternatively, we designed an <strong>Autoencoder</strong> to learn a compact, data-driven representation of the keypoint data. Unlike PCA, the Autoencoder captures nonlinear relationships 
         through an encoder-decoder structure, preserving essential patterns while filtering out noise. By training it on the dataset, we obtain meaningful latent features 
         that compress and reconstruct facial keypoints. The reconstruction quality is evaluated to ensure minimal information loss before integrating the learned representations 
         into the final pipeline.</p>
