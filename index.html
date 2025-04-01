@@ -57,27 +57,28 @@
         <h2>Methods</h2>
 
         <h3>Data Preprocessing</h3>
-        <ul>
-            <li><b>Cleaning:</b> Remove duplicates, incomplete entries, and formatting errors.</li>
-            <li><b>Frame Processing:</b> Resize video frames and normalize pixel values.</li>
-            <li><b>Augmentation:</b> Apply rotations, scaling, and other transformations for better generalization.</li>
-            <li><b>Region Extraction:</b> Use computer vision techniques to extract key portions from each frame.</li>
-        </ul>
-
-        <h3>Feature Extraction</h3>
-        <ul>
-            <li><b>Spatial Features:</b> Use a pre-trained MobileNetV2 CNN to extract spatial features.</li>
-            <li><b>Temporal Features:</b> Feed sequential spatial features into an LSTM network for motion recognition.</li>
-            <li><b>Dimensionality Reduction:</b> Apply PCA to reduce dimensionality and noise in keypoint data.</li>
-        </ul>
-
+        <p>The data preprocessing pipeline begins with initializing structured arrays to store input features, labels, and non-empty frame indices, ensuring efficient data management. 
+        Each sample is then processed by loading its features and corresponding label while performing integrity checks to identify any missing or invalid values. 
+        The complete dataset is subsequently stored in a format optimized for quick access. To ensure a reliable train-validation split, a group-based shuffling method is applied, 
+        preventing data leakage by ensuring that samples from the same participant do not appear in both sets. Finally, the processed training and validation data are saved separately, 
+        with key statistics recorded for verification. This approach ensures data consistency, efficient storage, and reproducibility.</p>
+        
+        <p>Then, we apply Principal Component Analysis (PCA), an unsupervised learning method, to reduce the dimensionality of the keypoint data while preserving essential variance. 
+        This step helps eliminate redundancy and noise, improving computational efficiency and potentially enhancing model performance by focusing on the most informative features. 
+        The transformed data retains the key structural patterns necessary for downstream tasks while significantly reducing the complexity of the input space.
+                
+        <p>Alternatively, we designed an Autoencoder to learn a compact, data-driven representation of the keypoint data. Unlike PCA, the Autoencoder captures nonlinear relationships 
+        through an encoder-decoder structure, preserving essential patterns while filtering out noise. By training it on the dataset, we obtain meaningful latent features 
+        that compress and reconstruct facial keypoints. The reconstruction quality is evaluated to ensure minimal information loss before integrating the learned representations 
+        into the final pipeline.</p>
+        
         <h3>Model Architecture</h3>
         <ul>
-            <li><b>Hybrid Framework:</b> Combine a CNN (MobileNetV2) with an attention-based LSTM.</li>
-            <li><b>Attention Mechanism:</b> Enhance gesture recognition by prioritizing key cues from LSTM outputs.</li>
+            <li><b>Hybrid Framework:</b> Integrate a CNN (MobileNetV2) with an attention-based LSTM to model both spatial and temporal aspects.</li>
+            <li><b>Attention Mechanism:</b> Prioritize relevant gesture cues from LSTM outputs to boost recognition accuracy.</li>
         </ul>
 
-        <p>This framework integrates supervised methods (CNN, LSTM) with unsupervised techniques (PCA) to efficiently process sign language data.</p>
+        <p>This framework combines supervised methods (CNN, LSTM) with unsupervised techniques (PCA) to efficiently process complex sign language data.</p>
     </div>
 
     <div class="section">
