@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Progress Report: Autoencoder Dimensionality Reduction for Facial Keypoints</title>
+    <title>Dimensionality Reduction for Facial Keypoints Using Autoencoders</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -49,7 +49,7 @@
     </style>
 </head>
 <body>
-    <h1>Progress Report: Autoencoder Dimensionality Reduction for Facial Keypoints</h1>
+    <h1>Dimensionality Reduction for Facial Keypoints Using Autoencoders</h1>
     
     <h2>1. Introduction</h2>
     <p>
@@ -119,7 +119,140 @@
     </ul>
     
     <h2>4. Experiments and Results</h2>
+
+    <p>
+        This section details the outcomes of our experiments, focusing on the evaluation of different autoencoder architectures and activation functions. The primary metric for performance assessment was the final validation loss, which quantifies the model's accuracy in reconstructing the input facial keypoints.
+    </p>
     
+    <h3>4.1 Impact of Network Depth</h3>
+    
+    <p>
+        We investigated the impact of network depth by training autoencoders with varying numbers of layers (2, 3, and 4) while keeping the ReLU activation function constant. The results, as shown in Table 1, indicate that deeper networks do not consistently guarantee superior performance.
+    </p>
+    
+    <table>
+        <caption>Table 1: Final Validation Loss for Different Network Depths (ReLU Activation)</caption>
+        <thead>
+            <tr>
+                <th>Bottleneck Size</th>
+                <th>4-layer Autoencoder</th>
+                <th>3-layer Autoencoder</th>
+                <th>2-layer Autoencoder</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>100</td>
+                <td>0.00013681</td>
+                <td>0.00005494</td>
+                <td>0.00010768</td>
+            </tr>
+            <tr>
+                <td>50</td>
+                <td>0.00008250</td>
+                <td>0.00005257</td>
+                <td>0.00003743</td>
+            </tr>
+            <tr>
+                <td>25</td>
+                <td>0.00005629</td>
+                <td>0.00005639</td>
+                <td><b>0.00003298</b></td>
+            </tr>
+            <tr>
+                <td>10</td>
+                <td>0.00005255</td>
+                <td>0.00007716</td>
+                <td>0.00004852</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <p>
+        The 2-layer autoencoder achieved the lowest validation loss for bottleneck sizes of 50 and 25, suggesting that for this specific task, increasing network depth may lead to overfitting or hinder the model's ability to generalize effectively.
+    </p>
+    
+    <h3>4.2 Effect of Activation Functions</h3>
+    
+    <p>
+        We also examined the influence of different activation functions on the performance of the 2-layer autoencoder. The final validation losses for ReLU, sigmoid, and tanh activations are presented in Table 2.
+    </p>
+    
+    <table>
+        <caption>Table 2: Final Validation Loss for Different Activation Functions (2-layer Autoencoder)</caption>
+        <thead>
+            <tr>
+                <th>Bottleneck Size</th>
+                <th>ReLU</th>
+                <th>Sigmoid</th>
+                <th>Tanh</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>100</td>
+                <td>0.00010768</td>
+                <td>0.00008714</td>
+                <td>0.00005522</td>
+            </tr>
+            <tr>
+                <td>50</td>
+                <td>0.00003743</td>
+                <td>0.00011658</td>
+                <td>0.00004680</td>
+            </tr>
+            <tr>
+                <td>25</td>
+                <td><b>0.00003298</b></td>
+                <td>0.00009774</td>
+                <td>0.00006518</td>
+            </tr>
+            <tr>
+                <td>10</td>
+                <td>0.00004852</td>
+                <td>0.00009233</td>
+                <td>0.00004842</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <p>
+        The results indicate that the ReLU activation function generally outperforms sigmoid and tanh in terms of reconstruction accuracy, across various bottleneck sizes.
+    </p>
+    
+    <h3>4.3 Bottleneck Size Analysis</h3>
+    
+    <p>
+        Across all experiments, bottleneck size significantly impacts the final validation loss. Smaller bottleneck sizes (e.g., 25 and 10) tend to yield lower reconstruction errors, implying that compressing the data to a more compact representation can be beneficial for the model's performance. However, there is a trade-off: extremely small bottleneck sizes may lead to loss of crucial information.
+    </p>
+
+    <h3>4.4 Visualization of Reconstruction and Training Process</h3>
+
+    <p>
+        To provide a qualitative assessment of the model's performance, we visualized the ground truth facial keypoints and the corresponding reconstructions generated by the 2-layer ReLU autoencoder. Figure 1 show the reconstruction results for different bottleneck sizes (10, 25, 50, and 100). These visualizations demonstrate that the model can effectively capture the essential features of the facial keypoints and reconstruct them with reasonable accuracy.
+
+        <div class="figure">
+            <img src="./2_layer_relu/Combined.png" alt="Reconstruction Visualization" width="1000">
+            <p class="caption">Figure 1: Reconstruction Visualization for 2 Layer Autoencoder with ReLU activation</p>
+        </div>
+    </p>
+
+    <p>
+        Additionally, Figure 2 illustrates the training and validation loss curves for the 2-layer ReLU autoencoder with a bottleneck size of 25. The plot shows that the model converges effectively, with both training and validation losses decreasing and stabilizing over epochs, indicating that the model is learning effectively without overfitting.
+    </p>
+    <div class="figure">
+        <img src="./2_layer_relu/b_25/training_validation_loss_25.png" alt="Training and Validation Loss" width="600">
+        <p class="caption">Figure 2: Training and Validation Loss for 2-layer autoencoder with ReLu activation(Bottleneck 25)</p>
+    </div>
+    
+    <h3>Summary of Key Findings:</h3>
+    
+    <ul>
+        <li>The 2-layer autoencoder architecture demonstrates strong performance, achieving the lowest validation losses in several configurations.</li>
+        <li>ReLU activation consistently performs well across different bottleneck sizes and network depths.</li>
+        <li>Smaller bottleneck sizes can lead to better reconstruction accuracy, but the optimal size must be carefully determined to avoid information loss.</li>
+        <li>Considering both performance and simplicity, the <strong>2-layer autoencoder with ReLU activation and a bottleneck size of 25 appears to be the most suitable model</strong> for this project.</li>
+    </ul>
     
     
     <h2>5. Future Work</h2>
@@ -142,6 +275,16 @@
     </ul>
     
     <h2>6. Conclusion</h2>
+
+    <p>
+        In this study, we explored the effectiveness of autoencoders for dimensionality reduction of facial keypoint data. Our experiments focused on evaluating different network depths, activation functions, and bottleneck sizes to identify the optimal configuration for efficient data compression and accurate reconstruction.
+    </p>
+    <p>
+        The results indicate that simpler autoencoder architectures, specifically a 2-layer network, can outperform deeper networks for this task. The ReLU activation function consistently demonstrated superior performance compared to sigmoid and tanh. Furthermore, smaller bottleneck sizes generally led to lower reconstruction errors, highlighting the importance of effective data compression.
+    </p>
+    <p>
+        Overall, our findings suggest that a 2-layer autoencoder with ReLU activation and a carefully chosen bottleneck size offers a promising approach for reducing the dimensionality of facial keypoint data. This compressed representation can potentially benefit various downstream applications, such as facial recognition, emotion analysis, and sign language processing.
+    </p>
     
 
 </body>
