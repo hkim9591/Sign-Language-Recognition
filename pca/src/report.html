@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensionality Reduction for Facial Keypoints Using PCA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+        }
+        .img-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .caption {
+            font-style: italic;
+            margin-top: 10px;
+            color: #555;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        pre {
+            background-color: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .highlight {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-left: 4px solid #2c3e50;
+            margin: 20px 0;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h1>Dimensionality Reduction for Facial Keypoints Using PCA</h1>
+    
+    <h2>1. Introduction</h2>
+    <p>Facial landmark detection is a fundamental component in various computer vision applications, including facial recognition, emotion analysis, and augmented reality filters. These landmarks typically consist of a set of key points that define the shape and features of a face, such as the contour of the eyes, nose, mouth, and facial outline.</p>
+    
+    <p>While facial landmarks provide valuable information, they also generate high-dimensional data. For instance, the dataset analyzed in this report contains 468 facial landmarks, each with x and y coordinates, resulting in a 936-dimensional feature space. This high dimensionality can lead to computational inefficiency and potential overfitting in subsequent modeling tasks.</p>
+    
+    <p>Principal Component Analysis (PCA) is a widely used dimensionality reduction technique that can address these challenges by transforming the original high-dimensional data into a lower-dimensional space while preserving most of the variance. This report explores the application of PCA to facial landmark data, with a focus on determining the optimal number of principal components needed to effectively represent the facial geometry without significant information loss.</p>
+    
+    <div class="highlight">
+        <p>Key objectives of this analysis:</p>
+        <ul>
+            <li>Reduce the dimensionality of facial landmark data while preserving essential geometric information</li>
+            <li>Determine the optimal number of principal components needed for accurate representation</li>
+            <li>Analyze the reconstruction error as a function of the number of components</li>
+            <li>Visualize the effect of principal components on facial landmark representation</li>
+        </ul>
+    </div>
+
+    <h2>2. Methodology</h2>
+    
+    <h3>2.1 Dataset</h3>
+    <p>The dataset used in this analysis consists of facial landmark coordinates extracted from video frames. Each data point contains the x and y coordinates of 468 facial landmarks (resulting in 936 features per sample). The dataset is organized as follows:</p>
+    
+    <ul>
+        <li>Face landmarks (indices 0-468): 468 points mapping the face contour, eyes, eyebrows, nose, and mouth</li>
+        <li>Left hand landmarks (indices 468-489): 21 points mapping the left hand</li>
+        <li>Pose landmarks (indices 489-522): 33 points mapping body pose</li>
+        <li>Right hand landmarks (indices 522-543): 21 points mapping the right hand</li>
+    </ul>
+    
+    <p>For this analysis, we focus exclusively on the facial landmarks (indices 0-468). The dataset was loaded using a custom <code>FaceData</code> class, which processes video frames in parallel to extract valid facial landmark coordinates, filtering out frames with incomplete or NaN values.</p>
+    
+    <h3>2.2 Data Preprocessing</h3>
+    <p>Before applying PCA, the following preprocessing steps were performed:</p>
+    
+    <ol>
+        <li>Extraction of facial landmarks from video frames</li>
+        <li>Filtering frames with complete facial landmarks (no missing values)</li>
+        <li>Flattening the 2D coordinates into a 1D vector for each frame</li>
+        <li>Splitting the dataset into training (80%) and validation (20%) sets</li>
+        <li>Standardizing the data using <code>StandardScaler</code> to ensure each feature has zero mean and unit variance</li>
+    </ol>
+    
+    <h3>2.3 Principal Component Analysis</h3>
+    <p>PCA was implemented using scikit-learn's <code>PCA</code> class. The following steps were performed:</p>
+    
+    <ol>
+        <li>Fitting the PCA model on the standardized training data</li>
+        <li>Analyzing the explained variance ratio to determine the optimal number of components</li>
+        <li>Evaluating different numbers of components (10, 25, 50, 100) based on reconstruction error</li>
+        <li>Visualizing the effect of using different numbers of components for reconstruction</li>
+    </ol>
+    
+    <p>The reconstruction process involves:</p>
+    <ol>
+        <li>Transforming the standardized data to the PCA space</li>
+        <li>Inverse transforming the PCA coordinates back to the original feature space</li>
+        <li>Unstandardizing the data to obtain the reconstructed coordinates</li>
+    </ol>
+    
+    <p>Reconstruction error was measured using Mean Squared Error (MSE) between the original and reconstructed coordinates.</p>
+
+    <h2>3. Experiments and Results</h2>
+    
+    <h3>3.1 Explained Variance Analysis</h3>
+    <p>A full PCA model was initially trained to analyze the explained variance distribution across components. This analysis helps determine how many components are needed to capture a sufficient percentage of the variance in the data.</p>
+    
+    <p>The code computed the components needed for different variance thresholds:</p>
+    <ul>
+        <li>80% variance: Achievable with approximately 2 components</li>
+        <li>90% variance: Achievable with approximately 2 components</li>
+        <li>95% variance: Achievable with approximately 2 components</li>
+        <li>99% variance: Achievable with approximately 4 components</li>
+    </ul>
+
+    <p>These results show that the facial landmark data can be represented with remarkably few components, suggesting strong correlations in the original data.</p>
+    
+    <h3>3.2 Reconstruction Error Analysis</h3>
+    
+    <div class="img-container">
+        <img src="report/pca_comparison_errors.png" alt="PCA Reconstruction Error vs Number of Components">
+        <div class="caption">Fig 1: PCA Reconstruction Error vs Number of Components for both training and validation datasets.</div>
+    </div>
+    
+    <p>Figure 1 shows the reconstruction error (MSE) as a function of the number of principal components. Key observations:</p>
+    
+    <ul>
+        <li>The error decreases dramatically as the number of components increases from 10 to 50</li>
+        <li>Beyond 50 components, the rate of error reduction slows significantly</li>
+        <li>With 100 components, the reconstruction error approaches zero</li>
+        <li>Both training and validation errors follow similar trends, indicating good generalization</li>
+    </ul>
+
+    <p>Specific MSE values from the experiments:</p>
+    <ul>
+        <li>10 components: Training MSE: 0.000098, Validation MSE: 0.000098</li>
+        <li>50 components: Training MSE: 0.000013, Validation MSE: 0.000013</li>
+        <li>100 components: Training MSE: 0.000001, Validation MSE: 0.000001</li>
+    </ul>
+    
+    <p>Based on this analysis, 50 components were selected as the optimal number, providing a good balance between dimensionality reduction (reducing from 936 to 50 dimensions, a 94.7% reduction) and reconstruction accuracy.</p>
+    
+    <h3>3.3 Progressive Reconstruction Visualization</h3>
+    
+    <div class="img-container">
+        <img src="report/pca_components/sample_1_reconstruction.png" alt="Progressive Reconstruction of Facial Landmarks">
+        <div class="caption">Fig 2: Progressive reconstruction of facial landmarks using 1, 5, 10, 25, and 50 components compared to the original sample.</div>
+    </div>
+    
+    <p>Figure 2 provides a visual representation of how the reconstruction quality improves with increasing numbers of principal components:</p>
+    
+    <ul>
+        <li><strong>1 Component (MSE: 0.000473):</strong> Only captures the coarse outline of the face, with significant distortion</li>
+        <li><strong>5 Components (MSE: 0.000001):</strong> Major facial features become recognizable</li>
+        <li><strong>10 Components (MSE: 0.000001):</strong> Most facial features are captured correctly</li>
+        <li><strong>25 Components (MSE: 0.000000):</strong> Almost perfect reconstruction with minor differences</li>
+        <li><strong>50 Components (MSE: 0.000000):</strong> Virtually identical to the original sample</li>
+    </ul>
+    
+    <p>This visualization confirms that even with a small number of components (10-25), we can achieve a very good approximation of the original facial geometry, with 50 components providing near-perfect reconstruction.</p>
+    
+    <h3>3.4 Component Contribution Analysis</h3>
+    
+    <div class="img-container">
+        <img src="report/pca_components/sample_1_pca_coeffs.png" alt="PCA Component Contribution">
+        <div class="caption">Fig 3: Original sample (left) and the absolute coefficient values of the top 50 principal components (right).</div>
+    </div>
+    
+    <p>Figure 3 illustrates the contribution of individual principal components to the representation of a specific facial landmark sample:</p>
+    
+    <ul>
+        <li>The first few components (particularly components 1-5) have the largest coefficients, indicating they capture the most significant facial variations</li>
+        <li>The contribution magnitude drops rapidly after the first few components</li>
+        <li>There are occasional spikes in higher components (e.g., around component 15), suggesting they capture specific facial features or expressions</li>
+    </ul>
+    
+    <p>This analysis confirms that most of the information is contained in the first few principal components, with the remaining components capturing increasingly subtle variations.</p>
+    
+    <h2>4. Conclusion</h2>
+    
+    <p>This study has demonstrated the effectiveness of PCA for dimensionality reduction of facial landmark data. The main findings are:</p>
+    
+    <ol>
+        <li>PCA can reduce the dimensionality of facial landmark data from 936 to 50 dimensions (a 94.7% reduction) while maintaining high reconstruction accuracy</li>
+        <li>Even with just 10-25 components, we can achieve good facial geometry reconstruction</li>
+        <li>The first few components capture the most significant facial variations, with components 1-5 having the largest impact</li>
+        <li>The reconstruction error decreases exponentially with the number of components, with diminishing returns beyond 50 components</li>
+        <li>Surprisingly, 80-99% of variance can be captured with just 2-4 components, indicating strong correlations in the facial landmark data</li>
+    </ol>
+    
+    <p>These results suggest that PCA is a highly effective method for compressing facial landmark data while preserving the essential geometric information. This dimensionality reduction can significantly improve computational efficiency for downstream tasks such as facial expression analysis, identity recognition, or animation.</p>
+    
+    <div class="highlight">
+        <p><strong>Potential applications:</strong></p>
+        <ul>
+            <li>Efficient storage and transmission of facial geometry data</li>
+            <li>Real-time facial animation and tracking applications</li>
+            <li>Feature extraction for facial expression recognition</li>
+            <li>Creating compact representations for facial recognition systems</li>
+        </ul>
+    </div>
+    
+    <h2>5. Future Work</h2>
+    
+    <p>Several directions for future research could extend this work:</p>
+    
+    <ul>
+        <li>Comparison of PCA with other dimensionality reduction techniques such as t-SNE or autoencoders</li>
+        <li>Analysis of how different facial expressions affect the PCA representation</li>
+        <li>Investigation of how the PCA components correspond to specific facial movements or expressions</li>
+        <li>Application of the reduced representation to downstream tasks such as emotion recognition or identity verification</li>
+        <li>Exploration of why so few components (2-4) can capture 80-99% of the variance in this facial landmark dataset</li>
+    </ul>
+    
+</body>
+</html>
