@@ -31,7 +31,6 @@ RIGHT_IDX_END = 543
 
 TOTAL_LANDMARKS = 543
 
-
 class FaceData(Dataset):
     def __init__(self, path, labels_path='labels.parqet', num_workers=4):
         self.path = path
@@ -102,26 +101,49 @@ class FaceData(Dataset):
     def __getitem__(self, idx):
         return self.all_face_data[idx, :]
 
-
 class Face_landmark_encoder(nn.Module):
     def __init__(self, bottleneck_size= 100):
         super(Face_landmark_encoder, self).__init__()
         
         self.encoder = nn.Sequential(
             nn.Linear((FACE_IDX_END - FACE_IDX_START) * 2, 200),  # Increase width
-            nn.Tanh(),
+            nn.ReLU(),
             nn.Linear(200, bottleneck_size),  # Additional layer for a deeper representation
         )
 
         self.decoder = nn.Sequential(
             nn.Linear(bottleneck_size, 200),  # Match encoder size
-            nn.Tanh(),
+            nn.ReLU(),
             nn.Linear(200, (FACE_IDX_END - FACE_IDX_START) * 2)
         )
         
+    def _normalize(self, x_flat):
+        # x_flat: (B, 936)
+        B = x_flat.size(0)
+        pts = x_flat.view(B, -1, 2)              # (B, 468, 2)
+        mean = pts.mean(dim=1, keepdim=True)     # (B, 1, 2)
+        std  = pts.std(dim=[1,2], keepdim=True)  # (B, 1, 1)
+        std[std == 0] = 1.0
+        pts_norm = (pts - mean) / std
+        flat = pts_norm.view(B, -1)              # (B, 936)
+        return flat, mean, std
+
+    def _denormalize(self, flat_dec, mean, std):
+        B = flat_dec.size(0)
+        pts = flat_dec.view(B, -1, 2)            # (B, 468, 2)
+        pts_denorm = pts * std + mean
+        return pts_denorm.view(B, -1)            # (B, 936)
+
     def forward(self, x):
+        x, m, s = self._normalize(x)
         x = self.encoder(x)
         x = self.decoder(x)
+        x = self._denormalize(x, m, s)
+        return x
+
+    def encode(self, x):
+        x, m, s = self._normalize(x)
+        x = self.encoder(x)
         return x
 
     def count_parameters(self):
@@ -186,47 +208,126 @@ class Face_landmark_encoder(nn.Module):
         print(f'\nTraining Completed in {time.time() - start_time:.2f} seconds.')
         return loss_report, torch.tensor(val_report).to("cpu").tolist()
 
+
+
 if __name__ == '__main__':
 
     # This is crucial for multiprocessing on Windows
     freeze_support()
+
     seed = 42
     torch.manual_seed(seed)
-    generator = torch.Generator().manual_seed(seed)
 
-    with open('face_dataset.pkl', 'rb') as f:
-        dataset = pickle.load(f)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Using {device}\n")
+
+    # Try for different size bottlenecks
+    face_encoder_100 = Face_landmark_encoder(bottleneck_size=100)
+    face_encoder_100.to(device)
+
+    face_encoder_50 = Face_landmark_encoder(bottleneck_size=50)
+    face_encoder_50.to(device)
+
+    face_encoder_25 = Face_landmark_encoder(bottleneck_size=25)
+    face_encoder_25.to(device)
+
+    face_encoder_10 = Face_landmark_encoder(bottleneck_size=10)
+    face_encoder_10.to(device)
+
+    if os.path.exists("face_dataset.pkl"):
+        with open('face_dataset.pkl', 'rb') as f:
+            dataset = pickle.load(f)
+    else:
+        start_time = time.time()
+        dataset = FaceData('./data', num_workers=8)
+        print(f"Took {time.time() - start_time:.4f} seconds to load data")
+
+        with open('face_dataset.pkl', 'wb') as f:
+            pickle.dump(dataset, f)
 
     train_size = int(0.8 * len(dataset))
+    print(f"\nTraining data size: {train_size} frames\n")
     val_size = len(dataset) - train_size
 
-    train_dataset, val_dataset = random_split(dataset, [train_size, val_size],generator=generator)
+    train_dataset, val_dataset = random_split(dataset, [train_size, val_size])
 
-    train_loader = DataLoader(train_dataset, batch_size=10000)
-    val_loader = DataLoader(val_dataset, batch_size=10)
 
-    bottleneck_size= 10
-    model = Face_landmark_encoder(bottleneck_size)
+    train_loader = DataLoader(train_dataset, batch_size=10000, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=10000, shuffle=False)
 
-    # Load the saved parameters
-    model.load_state_dict(torch.load(f'./report/2_layer_tanh/b_{bottleneck_size}/face_encoder_{bottleneck_size}.pth', weights_only=False))
-    model.eval()
 
-    batch = next(iter(val_loader))
-    prediction = model.forward(batch).detach().numpy()
-    batch = batch.detach().numpy()
-    prediction = np.reshape(prediction, (prediction.shape[0], prediction.shape[1]//2, -1))
-    batch = np.reshape(batch, (batch.shape[0], batch.shape[1]//2, -1))
+    # Loss function and optimizer
+    criterion = nn.MSELoss()  # Mean Squared Error loss for reconstruction
+    optimizer_100 = optim.Adam(face_encoder_100.parameters(), lr=5e-4)
+    optimizer_50 = optim.Adam(face_encoder_50.parameters(), lr=5e-4)
+    optimizer_25 = optim.Adam(face_encoder_25.parameters(), lr=5e-4)
+    optimizer_10 = optim.Adam(face_encoder_10.parameters(), lr=5e-4)
 
-    # Plot each batch separately
-    for i in range(10):
-        # First window
-        plt.figure()  # Create a new figure
-        plt.scatter(batch[i, :, 0], batch[i, :, 1], c='blue', label="Ground Truth")
-        plt.scatter(prediction[i, :, 0], prediction[i, :, 1], c='red', label="Prediction")
-        plt.title(f"Sample {i+1}")
-        plt.legend()
-        plt.savefig(f"./report/2_layer_tanh/b_{bottleneck_size}/viz/test_{i+1}.png")
+    epochs = 30
+    training_loss_report_100, val_loss_report_100 = face_encoder_100.train_model(train_loader, device, criterion, optimizer_100, epochs, val_loader=val_loader)
+    torch.save(face_encoder_100.state_dict(), 'face_encoder_100.pth')
 
-    # Keep plots open until manually closed
+    training_loss_report_50, val_loss_report_50 = face_encoder_50.train_model(train_loader, device, criterion, optimizer_50, epochs, val_loader=val_loader)
+    torch.save(face_encoder_50.state_dict(), 'face_encoder_50.pth')
+
+    training_loss_report_25, val_loss_report_25 = face_encoder_25.train_model(train_loader, device, criterion, optimizer_25, epochs, val_loader=val_loader)
+    torch.save(face_encoder_25.state_dict(), 'face_encoder_25.pth')
+
+    training_loss_report_10, val_loss_report_10 = face_encoder_10.train_model(train_loader, device, criterion, optimizer_10, epochs, val_loader=val_loader)
+    torch.save(face_encoder_10.state_dict(), 'face_encoder_10.pth')
+
+    # For Bottleneck 100
+    plt.figure(figsize=(8, 5))
+    plt.plot(range(1, epochs), training_loss_report_100[1:], marker='o', linestyle='-', color='b', label='Training Loss')
+    if val_loss_report_100:
+        # Move to CPU and convert to NumPy before plotting
+        plt.plot(range(1, epochs), np.array(val_loss_report_100[1:]), marker='s', linestyle='-', color='r', label='Validation Loss')
+    plt.xlabel('Epochs')
+    plt.ylabel('Loss')
+    plt.title('Autoencoder Training & Validation Loss (Bottleneck 100)')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig("training_validation_loss_100.png")
+    plt.show()
+
+    # For Bottleneck 50
+    plt.figure(figsize=(8, 5))
+    plt.plot(range(1, epochs), training_loss_report_50[1:], marker='o', linestyle='-', color='g', label='Training Loss')
+    if val_loss_report_50:
+        # Move to CPU and convert to NumPy before plotting
+        plt.plot(range(1, epochs), np.array(val_loss_report_50[1:]), marker='s', linestyle='-', color='orange', label='Validation Loss')
+    plt.xlabel('Epochs')
+    plt.ylabel('Loss')
+    plt.title('Autoencoder Training & Validation Loss (Bottleneck 50)')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig("training_validation_loss_50.png")
+    plt.show()
+
+    # For Bottleneck 25
+    plt.figure(figsize=(8, 5))
+    plt.plot(range(1, epochs), training_loss_report_25[1:], marker='o', linestyle='-', color='c', label='Training Loss')
+    if val_loss_report_25:
+        # Move to CPU and convert to NumPy before plotting
+        plt.plot(range(1, epochs), np.array(val_loss_report_25[1:]), marker='s', linestyle='-', color='purple', label='Validation Loss')
+    plt.xlabel('Epochs')
+    plt.ylabel('Loss')
+    plt.title('Autoencoder Training & Validation Loss (Bottleneck 25)')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig("training_validation_loss_25.png")
+    plt.show()
+
+    # For Bottleneck 10
+    plt.figure(figsize=(8, 5))
+    plt.plot(range(1, epochs), training_loss_report_10[1:], marker='o', linestyle='-', color='m', label='Training Loss')
+    if val_loss_report_10:
+        # Move to CPU and convert to NumPy before plotting
+        plt.plot(range(1, epochs), np.array(val_loss_report_10[1:]), marker='s', linestyle='-', color='brown', label='Validation Loss')
+    plt.xlabel('Epochs')
+    plt.ylabel('Loss')
+    plt.title('Autoencoder Training & Validation Loss (Bottleneck 10)')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig("training_validation_loss_10.png")
     plt.show()

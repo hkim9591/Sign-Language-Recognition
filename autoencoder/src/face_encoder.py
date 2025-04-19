@@ -107,13 +107,13 @@ class Face_landmark_encoder(nn.Module):
         
         self.encoder = nn.Sequential(
             nn.Linear((FACE_IDX_END - FACE_IDX_START) * 2, 200),  # Increase width
-            nn.Tanh(),
+            nn.ReLU(),
             nn.Linear(200, bottleneck_size),  # Additional layer for a deeper representation
         )
 
         self.decoder = nn.Sequential(
             nn.Linear(bottleneck_size, 200),  # Match encoder size
-            nn.Tanh(),
+            nn.ReLU(),
             nn.Linear(200, (FACE_IDX_END - FACE_IDX_START) * 2)
         )
         
