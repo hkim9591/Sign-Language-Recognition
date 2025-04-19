@@ -28,11 +28,11 @@
 </head>
 <body>
 
-    <h1>CS 7641 Project Proposal</h1>
+    <h1>CS 7641 Midterm Checkpoint</h1>
     <h2>Sign Language Recognition (SLR) Using Hybrid Deep Learning Techniques</h2>
 
     <div class="section">
-        <h2>Introduction & Literature Review</h2>
+        <h2>Introduction & Background</h2>
         <p>Sign language recognition is vital for bridging communication gaps for the 430 million people worldwide affected by hearing loss [1]. 
         This project presents a novel framework combining supervised and unsupervised deep learning approaches for isolated sign language recognition 
         using the Google Isolated Sign Language Recognition dataset. Recent studies underscore the importance of robust temporal and spatiotemporal modeling. 
@@ -47,7 +47,7 @@
     </div>
 
     <div class="section">
-        <h2>Problem Definition & Motivation</h2>
+        <h2>Problem Definition</h2>
         <p>Current sign language recognition models often struggle to capture the intricate, multimodal nature of sign languages—which involve hand movements, 
         facial expressions, and body language—leading to communication barriers for the deaf community [1]. This project aims to develop a robust SLR model 
         that accurately translates sign gestures into text, thus enhancing real-time communication and social inclusion.</p>
@@ -55,42 +55,314 @@
 
     <div class="section">
         <h2>Methods</h2>
-
-        <h3>Data Preprocessing</h3>
+        <h3>1. Dataset</h3>
+        <p>To achieve our goal, we explored three distinct modeling strategies: two unsupervised methods—Principal Component Analysis (PCA) and Autoencoder—and one supervised method based on a CNN-transformer hybrid model. All approaches began with a consistent and carefully engineered data preprocessing pipeline to normalize, clean, and structure the input data for downstream tasks.</p>
+        <p>We used the Isolated American Sign Language (ASL) Hand Gestures dataset, which contains 94,481 sequences in total. Each sequence is represented using landmark coordinates extracted from the MediaPipe framework. These coordinates include x, y, and z positions for 543 landmarks per frame, consisting of:</p>
         <ul>
-            <li><b>Cleaning:</b> Remove duplicates, incomplete entries, and formatting errors.</li>
-            <li><b>Frame Processing:</b> Resize video frames and normalize pixel values.</li>
-            <li><b>Augmentation:</b> Apply rotations, scaling, and other transformations for better generalization.</li>
-            <li><b>Region Extraction:</b> Use computer vision techniques to extract key portions from each frame.</li>
+            <li>21 keypoints for the right hand</li>
+            <li>21 keypoints for the left hand</li>
+            <li>33 keypoints for body pose</li>
+            <li>468 facial keypoints</li>
         </ul>
-
-        <h3>Feature Extraction</h3>
+        <p>Sequences vary in length from 2 to 500 frames, with an average length of 37.5 frames. The dataset features balanced class representation across 250 unique signs, with each class containing 299 to 415 examples. The data was collected from 21 individuals, helping to mitigate bias related to signer-specific movement styles.</p>
+        <h4>1.1 Key Technical Challenges</h4>
         <ul>
-            <li><b>Spatial Features:</b> Use a pre-trained MobileNetV2 CNN to extract spatial features.</li>
-            <li><b>Temporal Features:</b> Feed sequential spatial features into an LSTM network for motion recognition.</li>
-            <li><b>Dimensionality Reduction:</b> Apply PCA to reduce dimensionality and noise in keypoint data.</li>
+            <li>Missing Data: Approximately 48.7% of hand landmarks are missing (NaNs), as only the dominant hand (left or right) is relevant for each sign. Models must dynamically infer hand dominance.</li>
+            <li>Temporal Variability: Sequences exhibit inconsistent start/end points and lengths, requiring robust temporal alignment strategies. Shorter sequences (e.g., 2 frames) lack temporal context, while longer sequences (e.g., 500 frames) demand efficient downsampling.</li>
+            <li>Spatial Normalization: Raw coordinate values lack scale consistency across participants, necessitating normalization to improve model generalizability.</li>
         </ul>
-
-        <h3>Model Architecture</h3>
+        
+        <h3>2. Data Preprocessing</h3>
         <ul>
-            <li><b>Hybrid Framework:</b> Combine a CNN (MobileNetV2) with an attention-based LSTM.</li>
-            <li><b>Attention Mechanism:</b> Enhance gesture recognition by prioritizing key cues from LSTM outputs.</li>
+            <li><b>Landmark Normalization and Correction:</b> The pipeline first identifies the dominant hand by comparing valid (non-NaN) landmark counts between left and right hands across all frames. Sequences with left-hand dominance undergo coordinate flipping to mirror right-hand orientation, ensuring consistent spatial representation.</li>
+            <li><b>Frame Filtering and Padding:</b> Frames containing only NaN values are discarded. Remaining frames are processed to match the model’s input length: shorter sequences are padded with (-1, 0) placeholders for frame indices and coordinates, respectively, while longer sequences are downsampled via pooling.</li>
+            <li><b>NaN Handling and Masking:</b> Missing landmarks are replaced with zeros to maintain TensorFlow compatibility. A binary mask channel is added to distinguish valid (1) and padded/invalid (0) data, preserving structural integrity during training.</li>
+            <li><b>Temporal Pooling and Reshaping:</b> Mean pooling reduces sequence length to the model’s input size (e.g., 32 frames), aggregating landmark coordinates across temporal windows. Occasional NaNs in pooled values are replaced with zeros. The final output is reshaped into a 3D tensor (frames × landmarks × coordinates) for compatibility with temporal convolutional networks.</li>
         </ul>
-
-        <p>This framework integrates supervised methods (CNN, LSTM) with unsupervised techniques (PCA) to efficiently process sign language data.</p>
-    </div>
+        
+        <h3>3. Data Reconstruction using PCA</h3>
+        <p>The first modeling strategy employed Principal Component Analysis (PCA), an unsupervised method for dimensionality reduction. PCA was applied after preprocessing to compress the high-dimensional input space into a smaller number of principal components. The transformation retained over 95% of the original variance while reducing the number of features from over 1,600 to approximately 100. This reduction enabled faster training times and improved focus on informative features. The PCA-transformed data was subsequently used to train linear classifiers, such as SVMs, for classification tasks. While the approach captured important spatial relationships, it could not account for nonlinearity or complex temporal dependencies between frames.</p>
+        <p>PCA was implemented using scikit-learn's <code>PCA</code> class. The following steps were performed:</p>
+        
+        <ol>
+            <li>Fitting the PCA model on the standardized training data</li>
+            <li>Analyzing the explained variance ratio to determine the optimal number of components</li>
+            <li>Evaluating different numbers of components (10, 25, 50, 100) based on reconstruction error</li>
+            <li>Visualizing the effect of using different numbers of components for reconstruction</li>
+        </ol>
+        
+        <p>The reconstruction process involves:</p>
+        <ol>
+            <li>Transforming the standardized data to the PCA space</li>
+            <li>Inverse transforming the PCA coordinates back to the original feature space</li>
+            <li>Unstandardizing the data to obtain the reconstructed coordinates</li>
+        </ol>
+        
+        <p>Reconstruction error was measured using Mean Squared Error (MSE) between the original and reconstructed coordinates.</p>
+        
+        <h3>4. Alternative Data Reconstruction using Autoencoder</h3>
+        <h3>4.1. Autoencoder Architecture</h3>
+        <p>
+            For our experiments, we designed a fully connected autoencoder using varying numbers of Linear layers to determine the optimal architecture for compressing and reconstructing facial keypoints. All models employed the ReLU activation function across all layers to introduce non-linearity and facilitate effective feature learning.
+        </p>
+        <p>
+            We evaluated three different architectures:
+        </p>
+        <ul>
+            <li><strong>4-layer autoencoder:</strong> Progressively reduces dimensions from input → 300 → 200 → 100 → bottleneck size, with a symmetric decoder.</li>
+            <li><strong>3-layer autoencoder:</strong> Compresses input to 200 → 100 → bottleneck size, then mirrors this structure in the decoder.</li>
+            <li><strong>2-layer autoencoder:</strong> A minimal model reducing input directly to 200 → bottleneck size, with a symmetric decoder.</li>
+        </ul>
+        <p>
+            By systematically varying both network depth and bottleneck size, we aimed to identify the optimal configuration for effective facial keypoint compression while maintaining reconstruction accuracy.
+        </p>
+        
+        <h3>4.2. Activation Functions</h3>
+        <p>
+            We explored multiple activation functions (e.g., ReLU, sigmoid, tanh) to analyze their effect on:
+        </p>
+        <ul>
+            <li><strong>Learning Dynamics:</strong> How quickly the model converges during training.</li>
+            <li><strong>Reconstruction Quality:</strong> The ability of the network to reproduce the original facial keypoints accurately.</li>
+        </ul>
+        <p>
+            For this experiment, we utilized the 2-layer autoencoder architecture described above with various activation functions.
+        </p>
+        
+        <h3>4.3. Visualization and Training Metrics</h3>
+        <p>
+            For each experiment, visualization scripts were run to generate:
+        </p>
+        <ul>
+            <li><strong>Reconstruction Visualizations:</strong> To visually assess the model's performance, we overlaid the reconstructed landmark data onto the ground truth landmarks for 10 randomly selected frames from the validation set. This qualitative evaluation provides insight into whether the autoencoder is effectively capturing meaningful features and accurately reconstructing the input data.</li>
+            <li><strong>Training and Validation Plots:</strong> Graphs showing the progression of loss during training and validation phases, which help assess the model’s performance and potential overfitting.</li>
+        </ul>
+        <h3>5. Prediction Model using CNN</h3>
+        <p>The model architecture processes landmark-based input data using dense layers with GELU activation for the lips, hands, and pose, followed by mean pooling and fully connected layers. A positional embedding preserves the temporal order, while missing landmarks are replaced with a trainable zero-initialized embedding. Random frame masking is applied during training to enhance robustness.</p>
+        <p>The core consists of two transformer blocks with 8-head multi-head attention and feed-forward MLPs using a 2:1 expansion-contraction ratio, with dropout regularization. An attention mask ensures only valid frames are attended to, and label smoothing prevents overconfidence. The model uses He and Glorot uniform initializers for stable weight initialization, effectively capturing spatial-temporal relationships for gesture recognition.</p>
 
     <div class="section">
-        <h2>Expected Results & Evaluation</h2>
-        <p>The model’s performance will be assessed using several quantitative metrics:</p>
+        <h2>Results & Discussion</h2>
+        <h3>PCA</h3>
+        <p>
+        This section details the outcomes of our experiments, focusing on the evaluation of different autoencoder architectures and activation functions. The primary metric for performance assessment was the final validation loss, which quantifies the model's accuracy in reconstructing the input facial keypoints.
+        </p>
+        
+        <h3>1 Impact of Network Depth</h3>
+        
+        <p>
+            We investigated the impact of network depth by training autoencoders with varying numbers of layers (2, 3, and 4) while keeping the ReLU activation function constant. The results, as shown in Table 1, indicate that deeper networks do not consistently guarantee superior performance.
+        </p>
+        
+        <table>
+            <caption>Table 1: Final Validation Loss for Different Network Depths (ReLU Activation)</caption>
+            <thead>
+                <tr>
+                    <th>Bottleneck Size</th>
+                    <th>4-layer Autoencoder</th>
+                    <th>3-layer Autoencoder</th>
+                    <th>2-layer Autoencoder</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>100</td>
+                    <td>0.00013681</td>
+                    <td>0.00005494</td>
+                    <td>0.00010768</td>
+                </tr>
+                <tr>
+                    <td>50</td>
+                    <td>0.00008250</td>
+                    <td>0.00005257</td>
+                    <td>0.00003743</td>
+                </tr>
+                <tr>
+                    <td>25</td>
+                    <td>0.00005629</td>
+                    <td>0.00005639</td>
+                    <td><b>0.00003298</b></td>
+                </tr>
+                <tr>
+                    <td>10</td>
+                    <td>0.00005255</td>
+                    <td>0.00007716</td>
+                    <td>0.00004852</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <p>
+            The 2-layer autoencoder achieved the lowest validation loss for bottleneck sizes of 50 and 25, suggesting that for this specific task, increasing network depth may lead to overfitting or hinder the model's ability to generalize effectively.
+        </p>
+        
+        <h3>2 Effect of Activation Functions</h3>
+        
+        <p>
+            We also examined the influence of different activation functions on the performance of the 2-layer autoencoder. The final validation losses for ReLU, sigmoid, and tanh activations are presented in Table 2.
+        </p>
+        
+        <table>
+            <caption>Table 2: Final Validation Loss for Different Activation Functions (2-layer Autoencoder)</caption>
+            <thead>
+                <tr>
+                    <th>Bottleneck Size</th>
+                    <th>ReLU</th>
+                    <th>Sigmoid</th>
+                    <th>Tanh</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>100</td>
+                    <td>0.00010768</td>
+                    <td>0.00008714</td>
+                    <td>0.00005522</td>
+                </tr>
+                <tr>
+                    <td>50</td>
+                    <td>0.00003743</td>
+                    <td>0.00011658</td>
+                    <td>0.00004680</td>
+                </tr>
+                <tr>
+                    <td>25</td>
+                    <td><b>0.00003298</b></td>
+                    <td>0.00009774</td>
+                    <td>0.00006518</td>
+                </tr>
+                <tr>
+                    <td>10</td>
+                    <td>0.00004852</td>
+                    <td>0.00009233</td>
+                    <td>0.00004842</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <p>
+            The results indicate that the ReLU activation function generally outperforms sigmoid and tanh in terms of reconstruction accuracy, across various bottleneck sizes.
+        </p>
+        
+        <h3>3 Bottleneck Size Analysis</h3>
+        
+        <p>
+            Across all experiments, bottleneck size significantly impacts the final validation loss. Smaller bottleneck sizes (e.g., 25 and 10) tend to yield lower reconstruction errors, implying that compressing the data to a more compact representation can be beneficial for the model's performance. However, there is a trade-off: extremely small bottleneck sizes may lead to loss of crucial information.
+        </p>
+    
+        <h3>4 Visualization of Reconstruction and Training Process</h3>
+    
+        <p>
+            To provide a qualitative assessment of the model's performance, we visualized the ground truth facial keypoints and the corresponding reconstructions generated by the 2-layer ReLU autoencoder. Figure 1 show the reconstruction results for different bottleneck sizes (10, 25, 50, and 100). These visualizations demonstrate that the model can effectively capture the essential features of the facial keypoints and reconstruct them with reasonable accuracy.
+    
+            <div class="figure">
+                <img src="./autoencoder/report/2_layer_relu/Combined.png" alt="Reconstruction Visualization" width="1000">
+                <p class="caption">Figure 1: Reconstruction Visualization for 2 Layer Autoencoder with ReLU activation</p>
+            </div>
+        </p>
+    
+        <p>
+            Additionally, Figure 2 illustrates the training and validation loss curves for the 2-layer ReLU autoencoder with a bottleneck size of 25. The plot shows that the model converges effectively, with both training and validation losses decreasing and stabilizing over epochs, indicating that the model is learning effectively without overfitting.
+        </p>
+        <div class="figure">
+            <img src="./autoencoder/report/2_layer_relu/b_25/training_validation_loss_25.png" alt="Training and Validation Loss" width="600">
+            <p class="caption">Figure 2: Training and Validation Loss for 2-layer autoencoder with ReLu activation(Bottleneck 25)</p>
+        </div>
+        
+        <h3>Summary of Key Findings:</h3>
+        
         <ul>
-            <li><b>Accuracy:</b> Overall correctness of gesture classification.</li>
-            <li><b>Precision, Recall, & F1-Score:</b> Evaluate the balance between false positives and false negatives.</li>
-            <li><b>Word Error Rate (WER) & Sign Error Rate (SER):</b> Measure errors in sequence predictions.</li>
-            <li><b>Processing Time:</b> Ensure real-time applicability.</li>
+            <li>The 2-layer autoencoder architecture demonstrates strong performance, achieving the lowest validation losses in several configurations.</li>
+            <li>ReLU activation consistently performs well across different bottleneck sizes and network depths.</li>
+            <li>Smaller bottleneck sizes can lead to better reconstruction accuracy, but the optimal size must be carefully determined to avoid information loss.</li>
+            <li>Considering both performance and simplicity, the <strong>2-layer autoencoder with ReLU activation and a bottleneck size of 25 appears to be the most suitable model</strong> for this project.</li>
         </ul>
-        <p>Our goal is to achieve over 90% accuracy with low WER and SER while maintaining efficient processing times. 
-        Sustainability will be ensured by optimizing computational resources, and ethical considerations will be addressed by ensuring diverse representation in training datasets.</p>
+        <h3>Autoencoder</h3>
+            <h3>3.1 Explained Variance Analysis</h3>
+    <p>A full PCA model was initially trained to analyze the explained variance distribution across components. This analysis helps determine how many components are needed to capture a sufficient percentage of the variance in the data.</p>
+    
+    <p>The code computed the components needed for different variance thresholds:</p>
+    <ul>
+        <li>80% variance: Achievable with approximately 2 components</li>
+        <li>90% variance: Achievable with approximately 2 components</li>
+        <li>95% variance: Achievable with approximately 2 components</li>
+        <li>99% variance: Achievable with approximately 4 components</li>
+    </ul>
+
+    <p>These results show that the facial landmark data can be represented with remarkably few components, suggesting strong correlations in the original data.</p>
+    
+    <h3>3.2 Reconstruction Error Analysis</h3>
+    
+    <div class="img-container">
+        <img src="./pca/src/report/pca_comparison_errors.png" alt="PCA Reconstruction Error vs Number of Components">
+        <div class="caption">Fig 1: PCA Reconstruction Error vs Number of Components for both training and validation datasets.</div>
+    </div>
+    
+    <p>Figure 1 shows the reconstruction error (MSE) as a function of the number of principal components. Key observations:</p>
+    
+    <ul>
+        <li>The error decreases dramatically as the number of components increases from 10 to 50</li>
+        <li>Beyond 50 components, the rate of error reduction slows significantly</li>
+        <li>With 100 components, the reconstruction error approaches zero</li>
+        <li>Both training and validation errors follow similar trends, indicating good generalization</li>
+    </ul>
+
+    <p>Specific MSE values from the experiments:</p>
+    <ul>
+        <li>10 components: Training MSE: 0.000098, Validation MSE: 0.000098</li>
+        <li>50 components: Training MSE: 0.000013, Validation MSE: 0.000013</li>
+        <li>100 components: Training MSE: 0.000001, Validation MSE: 0.000001</li>
+    </ul>
+    
+    <p>Based on this analysis, 50 components were selected as the optimal number, providing a good balance between dimensionality reduction (reducing from 936 to 50 dimensions, a 94.7% reduction) and reconstruction accuracy.</p>
+    
+    <h3>3.3 Progressive Reconstruction Visualization</h3>
+    
+    <div class="img-container">
+        <img src="/pca/src/report/pca_components/sample_1_reconstruction.png" alt="Progressive Reconstruction of Facial Landmarks">
+        <div class="caption">Fig 2: Progressive reconstruction of facial landmarks using 1, 5, 10, 25, and 50 components compared to the original sample.</div>
+    </div>
+    
+    <p>Figure 2 provides a visual representation of how the reconstruction quality improves with increasing numbers of principal components:</p>
+    
+    <ul>
+        <li><strong>1 Component (MSE: 0.000473):</strong> Only captures the coarse outline of the face, with significant distortion</li>
+        <li><strong>5 Components (MSE: 0.000001):</strong> Major facial features become recognizable</li>
+        <li><strong>10 Components (MSE: 0.000001):</strong> Most facial features are captured correctly</li>
+        <li><strong>25 Components (MSE: 0.000000):</strong> Almost perfect reconstruction with minor differences</li>
+        <li><strong>50 Components (MSE: 0.000000):</strong> Virtually identical to the original sample</li>
+    </ul>
+    
+    <p>This visualization confirms that even with a small number of components (10-25), we can achieve a very good approximation of the original facial geometry, with 50 components providing near-perfect reconstruction.</p>
+    
+    <h3>3.4 Component Contribution Analysis</h3>
+    
+    <div class="img-container">
+        <img src="/pca/src/report/pca_components/sample_1_pca_coeffs.png" alt="PCA Component Contribution">
+        <div class="caption">Fig 3: Original sample (left) and the absolute coefficient values of the top 50 principal components (right).</div>
+    </div>
+    
+    <p>Figure 3 illustrates the contribution of individual principal components to the representation of a specific facial landmark sample:</p>
+    
+    <ul>
+        <li>The first few components (particularly components 1-5) have the largest coefficients, indicating they capture the most significant facial variations</li>
+        <li>The contribution magnitude drops rapidly after the first few components</li>
+        <li>There are occasional spikes in higher components (e.g., around component 15), suggesting they capture specific facial features or expressions</li>
+    </ul>
+    
+    <p>This analysis confirms that most of the information is contained in the first few principal components, with the remaining components capturing increasingly subtle variations.</p>
+    <h2>Future Work</h2>
+    
+    <h3>1. Refinement of Architectures</h3>
+    <ul>
+        <li><strong>Hyperparameter Tuning:</strong> Further tuning of layer sizes, learning rates, and dropout regularization could improve performance.</li>
+        <li><strong>Alternative Architectures:</strong> Explore convolutional autoencoders or variational autoencoders (VAEs) for potentially more robust representations.</li>
+    </ul>
+    
+    <h3>2. Data Augmentation and Preprocessing</h3>
+    <ul>
+        <li><strong>Normalization Techniques:</strong> Experiment with different normalization and data augmentation strategies to enhance generalization.</li>
+    </ul>
     </div>
 
     <div class="section">
