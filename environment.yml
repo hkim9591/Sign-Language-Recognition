@@ -1,0 +1,52 @@
+# environment.yml for ASL Autoencoder Project
+
+name: asl_env # You can change the environment name if you like
+
+channels:
+  - pytorch      # Primary channel for PyTorch
+  - nvidia       # For CUDA toolkit compatibility if needed by PyTorch/TF
+  - conda-forge  # Broadest package availability, good default
+  - defaults     # Base conda packages
+
+dependencies:
+  # --- Python Version ---
+  # TensorFlow 2.15 requires Python 3.9-3.11
+  - python=3.10  # Or python=3.9, python=3.11
+
+  # --- Core ML & Data Libraries ---
+  # Using pip for TF to ensure exact version 2.15.0
+  # Conda packages for others:
+  - numpy
+  - pandas
+  - scikit-learn
+  - scipy
+  - matplotlib
+  - tqdm
+  - pyarrow   # For reading parquet files
+
+  # --- PyTorch Dependencies ---
+  # Mamba/Conda handles PyTorch CPU/GPU selection better than pip within yml sometimes
+  # Adjust pytorch-cuda version based on your GPU's CUDA capability (e.g., 11.8, 12.1)
+  # Omit pytorch-cuda for CPU-only installation.
+  - pytorch
+  - torchvision
+  - torchaudio
+  # - pytorch-cuda=11.8  # Example: Uncomment and set your CUDA version (e.g., 11.8 or 12.1)
+
+  # --- TensorFlow & Keras (via pip for specific version) ---
+  # Include pip itself as a conda dependency to use the pip section below
+  - pip
+
+  # --- Pip-specific packages ---
+  # Packages listed here will be installed by pip after conda packages
+  - pip:
+      - tensorflow==2.15.0  # Ensure exact TF version (Keras 2.15 comes with it)
+      # - tensorflow-addons==0.19.0 # Optional: Uncomment if needed, but might have compatibility issues
+
+# --- How to Create the Environment ---
+# 1. Save this content as 'environment.yml' in your project directory.
+# 2. Open your terminal or Anaconda/Mamba prompt.
+# 3. Navigate to the directory containing the 'environment.yml' file.
+# 4. Run: mamba env create -f environment.yml
+#    (or: conda env create -f environment.yml)
+# 5. Activate the environment: mamba activate asl_env (or conda activate asl_env)
