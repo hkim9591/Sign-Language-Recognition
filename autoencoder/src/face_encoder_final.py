@@ -5,6 +5,7 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 from torch.utils.data import Dataset, DataLoader, random_split
 import time
 import matplotlib.pyplot as plt
@@ -166,7 +167,7 @@ class Face_landmark_encoder(nn.Module):
 
         return loss
     
-    def train_model(self, data_loader, device, loss_criteria, optimizer, epochs, val_loader=None):
+    def train_model(self, data_loader, device, loss_criteria, optimizer, epochs, val_loader=None, scheduler=None):
         print(f"Training face landmark autoencoder ({self.count_parameters()} parameters)...")
         
         self.to(device)
@@ -180,11 +181,11 @@ class Face_landmark_encoder(nn.Module):
             progress_bar = tqdm(data_loader, desc=f"Epoch {epoch+1}/{epochs}", leave=False)
             
             for batch in progress_bar:
-                face_data = batch.to(device)  # Move batch to device
+                data = batch.to(device)  # Move batch to device
                 
                 # Forward pass
-                output = self(face_data)
-                loss = loss_criteria(output, face_data)
+                output = self(data)
+                loss = loss_criteria(output, data)
                 
                 optimizer.zero_grad()  # Reset gradients
                 loss.backward()  # Backpropagation
@@ -196,15 +197,24 @@ class Face_landmark_encoder(nn.Module):
 
             avg_loss = running_loss / len(data_loader)
             loss_report.append(avg_loss)
-            loss_print_str = f'Epoch [{epoch+1}/{epochs}], Training Loss: {avg_loss:.6f}'
-            
+
             if val_loader:
                 with torch.no_grad():
                     val_loss = self.validate(val_loader, device, loss_criteria)
                     val_report.append(val_loss)
-                    loss_print_str += f' Validation Loss: {val_loss:.6f}'
-            print(loss_print_str)
-        
+
+            if scheduler is not None:
+                scheduler.step(avg_loss)
+            
+            current_lr = optimizer.param_groups[0]['lr']
+
+            # print end‑of‑epoch summary with LR
+            msg = f"Epoch [{epoch+1}/{epochs}]  Train Loss: {avg_loss:.6f}"
+            if val_loss is not None:
+                msg += f"  Val Loss: {val_loss:.6f}"
+            msg += f"  LR: {current_lr:.2e}"
+            print(msg)
+
         print(f'\nTraining Completed in {time.time() - start_time:.2f} seconds.')
         return loss_report, torch.tensor(val_report).to("cpu").tolist()
 
@@ -222,17 +232,8 @@ if __name__ == '__main__':
     print(f"Using {device}\n")
 
     # Try for different size bottlenecks
-    face_encoder_100 = Face_landmark_encoder(bottleneck_size=100)
-    face_encoder_100.to(device)
-
-    face_encoder_50 = Face_landmark_encoder(bottleneck_size=50)
-    face_encoder_50.to(device)
-
     face_encoder_25 = Face_landmark_encoder(bottleneck_size=25)
     face_encoder_25.to(device)
-
-    face_encoder_10 = Face_landmark_encoder(bottleneck_size=10)
-    face_encoder_10.to(device)
 
     if os.path.exists("face_dataset.pkl"):
         with open('face_dataset.pkl', 'rb') as f:
@@ -258,51 +259,12 @@ if __name__ == '__main__':
 
     # Loss function and optimizer
     criterion = nn.MSELoss()  # Mean Squared Error loss for reconstruction
-    optimizer_100 = optim.Adam(face_encoder_100.parameters(), lr=5e-4)
-    optimizer_50 = optim.Adam(face_encoder_50.parameters(), lr=5e-4)
-    optimizer_25 = optim.Adam(face_encoder_25.parameters(), lr=5e-4)
-    optimizer_10 = optim.Adam(face_encoder_10.parameters(), lr=5e-4)
+    optimizer_25 = optim.Adam(face_encoder_25.parameters(), lr=1e-3)
+    scheduler_25 = ReduceLROnPlateau(optimizer_25, mode='min', factor=0.5, patience=10)
 
-    epochs = 30
-    training_loss_report_100, val_loss_report_100 = face_encoder_100.train_model(train_loader, device, criterion, optimizer_100, epochs, val_loader=val_loader)
-    torch.save(face_encoder_100.state_dict(), 'face_encoder_100.pth')
-
-    training_loss_report_50, val_loss_report_50 = face_encoder_50.train_model(train_loader, device, criterion, optimizer_50, epochs, val_loader=val_loader)
-    torch.save(face_encoder_50.state_dict(), 'face_encoder_50.pth')
-
-    training_loss_report_25, val_loss_report_25 = face_encoder_25.train_model(train_loader, device, criterion, optimizer_25, epochs, val_loader=val_loader)
+    epochs = 100
+    training_loss_report_25, val_loss_report_25 = face_encoder_25.train_model(train_loader, device, criterion, optimizer_25, epochs, val_loader=val_loader, scheduler=scheduler_25)
     torch.save(face_encoder_25.state_dict(), 'face_encoder_25.pth')
-
-    training_loss_report_10, val_loss_report_10 = face_encoder_10.train_model(train_loader, device, criterion, optimizer_10, epochs, val_loader=val_loader)
-    torch.save(face_encoder_10.state_dict(), 'face_encoder_10.pth')
-
-    # For Bottleneck 100
-    plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs), training_loss_report_100[1:], marker='o', linestyle='-', color='b', label='Training Loss')
-    if val_loss_report_100:
-        # Move to CPU and convert to NumPy before plotting
-        plt.plot(range(1, epochs), np.array(val_loss_report_100[1:]), marker='s', linestyle='-', color='r', label='Validation Loss')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss')
-    plt.title('Autoencoder Training & Validation Loss (Bottleneck 100)')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig("training_validation_loss_100.png")
-    plt.show()
-
-    # For Bottleneck 50
-    plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs), training_loss_report_50[1:], marker='o', linestyle='-', color='g', label='Training Loss')
-    if val_loss_report_50:
-        # Move to CPU and convert to NumPy before plotting
-        plt.plot(range(1, epochs), np.array(val_loss_report_50[1:]), marker='s', linestyle='-', color='orange', label='Validation Loss')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss')
-    plt.title('Autoencoder Training & Validation Loss (Bottleneck 50)')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig("training_validation_loss_50.png")
-    plt.show()
 
     # For Bottleneck 25
     plt.figure(figsize=(8, 5))
@@ -316,18 +278,4 @@ if __name__ == '__main__':
     plt.legend()
     plt.grid(True)
     plt.savefig("training_validation_loss_25.png")
-    plt.show()
-
-    # For Bottleneck 10
-    plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs), training_loss_report_10[1:], marker='o', linestyle='-', color='m', label='Training Loss')
-    if val_loss_report_10:
-        # Move to CPU and convert to NumPy before plotting
-        plt.plot(range(1, epochs), np.array(val_loss_report_10[1:]), marker='s', linestyle='-', color='brown', label='Validation Loss')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss')
-    plt.title('Autoencoder Training & Validation Loss (Bottleneck 10)')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig("training_validation_loss_10.png")
     plt.show()

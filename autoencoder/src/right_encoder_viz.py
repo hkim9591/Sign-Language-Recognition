@@ -26,9 +26,9 @@ if __name__ == '__main__':
     val_loader = DataLoader(val_dataset, batch_size=10)
 
     # Load the trained right hand encoder model
-    bottleneck_size = 16
+    bottleneck_size = 10
     model = Right_Hand_landmark_encoder(bottleneck_size)
-    model.load_state_dict(torch.load(f'./right_hand_encoder_{bottleneck_size}.pth', weights_only=False))
+    model.load_state_dict(torch.load(f'./final_models/right_hand_encoder_{bottleneck_size}.pth', weights_only=False))
     model.eval()
 
     # Get a small batch from validation set for visualization

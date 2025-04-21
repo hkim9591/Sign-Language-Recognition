@@ -26,7 +26,7 @@ if __name__ == '__main__':
     train_loader = DataLoader(train_dataset, batch_size=10000)
     val_loader = DataLoader(val_dataset, batch_size=10)
 
-    bottleneck_size= 10
+    bottleneck_size= 25
     model = Face_landmark_encoder(bottleneck_size)
 
     # Load the saved parameters

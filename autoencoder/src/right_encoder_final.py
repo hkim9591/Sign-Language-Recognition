@@ -5,6 +5,7 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 from torch.utils.data import Dataset, DataLoader, random_split
 import time
 import matplotlib.pyplot as plt
@@ -106,15 +107,15 @@ class Right_Hand_landmark_encoder(nn.Module):
         super(Right_Hand_landmark_encoder, self).__init__()
         
         self.encoder = nn.Sequential(
-            nn.Linear((RIGHT_IDX_END - RIGHT_IDX_START) * 2, 50),  # Increase width
+            nn.Linear((RIGHT_IDX_END - RIGHT_IDX_START) * 2, 100),  # Increase width
             nn.ReLU(),
-            nn.Linear(50, bottleneck_size),  # Additional layer for a deeper representation
+            nn.Linear(100, bottleneck_size),  # Additional layer for a deeper representation
         )
 
         self.decoder = nn.Sequential(
-            nn.Linear(bottleneck_size, 50),  # Match encoder size
+            nn.Linear(bottleneck_size, 100),  # Match encoder size
             nn.ReLU(),
-            nn.Linear(50, (RIGHT_IDX_END - RIGHT_IDX_START) * 2)
+            nn.Linear(100, (RIGHT_IDX_END - RIGHT_IDX_START) * 2)
         )
         
     def _normalize(self, x_flat):
@@ -166,7 +167,7 @@ class Right_Hand_landmark_encoder(nn.Module):
 
         return loss
     
-    def train_model(self, data_loader, device, loss_criteria, optimizer, epochs, val_loader=None):
+    def train_model(self, data_loader, device, loss_criteria, optimizer, epochs, val_loader=None, scheduler=None):
         print(f"Training right hand landmark autoencoder ({self.count_parameters()} parameters)...")
         
         self.to(device)
@@ -196,15 +197,24 @@ class Right_Hand_landmark_encoder(nn.Module):
 
             avg_loss = running_loss / len(data_loader)
             loss_report.append(avg_loss)
-            loss_print_str = f'Epoch [{epoch+1}/{epochs}], Training Loss: {avg_loss:.6f}'
-            
+
             if val_loader:
                 with torch.no_grad():
                     val_loss = self.validate(val_loader, device, loss_criteria)
                     val_report.append(val_loss)
-                    loss_print_str += f' Validation Loss: {val_loss:.6f}'
-            print(loss_print_str)
-        
+
+            if scheduler is not None:
+                scheduler.step(avg_loss)
+            
+            current_lr = optimizer.param_groups[0]['lr']
+
+            # print end‑of‑epoch summary with LR
+            msg = f"Epoch [{epoch+1}/{epochs}]  Train Loss: {avg_loss:.6f}"
+            if val_loss is not None:
+                msg += f"  Val Loss: {val_loss:.6f}"
+            msg += f"  LR: {current_lr:.2e}"
+            print(msg)
+
         print(f'\nTraining Completed in {time.time() - start_time:.2f} seconds.')
         return loss_report, torch.tensor(val_report).to("cpu").tolist()
 
@@ -221,15 +231,8 @@ if __name__ == '__main__':
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using {device}\n")
 
-    # Try for different size bottlenecks
-    right_hand_encoder_16 = Right_Hand_landmark_encoder(bottleneck_size=16)
-    right_hand_encoder_16.to(device)
-
     right_hand_encoder_10 = Right_Hand_landmark_encoder(bottleneck_size=10)
     right_hand_encoder_10.to(device)
-
-    right_hand_encoder_8 = Right_Hand_landmark_encoder(bottleneck_size=8)
-    right_hand_encoder_8.to(device)
 
     if os.path.exists("right_hand_dataset.pkl"):
         with open('right_hand_dataset.pkl', 'rb') as f:
@@ -255,32 +258,13 @@ if __name__ == '__main__':
 
     # Loss function and optimizer
     criterion = nn.MSELoss()  # Mean Squared Error loss for reconstruction
-    optimizer_16 = optim.Adam(right_hand_encoder_16.parameters(), lr=1e-3)
-    optimizer_10 = optim.Adam(right_hand_encoder_10.parameters(), lr=1e-3)
-    optimizer_8 = optim.Adam(right_hand_encoder_8.parameters(), lr=1e-3)
+    optimizer_10 = optim.Adam(right_hand_encoder_10.parameters(), lr=1e-2)
+    scheduler_10 = ReduceLROnPlateau(optimizer_10, mode='min', factor=0.5, patience=10)
 
-    epochs = 50
-    right_hand_training_loss_report_16, right_hand_val_loss_report_16 = right_hand_encoder_16.train_model(train_loader, device, criterion, optimizer_16, epochs, val_loader=val_loader)
-    torch.save(right_hand_encoder_16.state_dict(), 'right_hand_encoder_16.pth')
+    epochs = 100
 
-    right_hand_training_loss_report_10, right_hand_val_loss_report_10 = right_hand_encoder_10.train_model(train_loader, device, criterion, optimizer_10, epochs, val_loader=val_loader)
-    torch.save(right_hand_encoder_10.state_dict(), 'right_hand_encoder_10.pth')
-
-    right_hand_training_loss_report_8, right_hand_val_loss_report_8 = right_hand_encoder_8.train_model(train_loader, device, criterion, optimizer_8, epochs, val_loader=val_loader)
-    torch.save(right_hand_encoder_8.state_dict(), 'right_hand_encoder_8.pth')
-
-    # For Bottleneck 16
-    plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs), right_hand_training_loss_report_16[1:], marker='o', linestyle='-', color='b', label='Training Loss')
-    if right_hand_val_loss_report_16:
-        # Move to CPU and convert to NumPy before plotting
-        plt.plot(range(1, epochs), np.array(right_hand_val_loss_report_16[1:]), marker='s', linestyle='-', color='r', label='Validation Loss')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss')
-    plt.title('Autoencoder Training & Validation Loss (Right Hand with Bottleneck 16)')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig("right_training_validation_loss_16.png")
+    right_hand_training_loss_report_10, right_hand_val_loss_report_10 = right_hand_encoder_10.train_model(train_loader, device, criterion, optimizer_10, epochs, val_loader=val_loader, scheduler=scheduler_10)
+    torch.save(right_hand_encoder_10.state_dict(), './final_models/right_hand_encoder_10.pth')
 
     # For Bottleneck 10
     plt.figure(figsize=(8, 5))
@@ -294,17 +278,3 @@ if __name__ == '__main__':
     plt.legend()
     plt.grid(True)
     plt.savefig("right_training_validation_loss_10.png")
-
-    # For Bottleneck 8
-    plt.figure(figsize=(8, 5))
-    plt.plot(range(1, epochs), right_hand_training_loss_report_8[1:], marker='o', linestyle='-', color='b', label='Training Loss')
-    if right_hand_val_loss_report_8:
-        # Move to CPU and convert to NumPy before plotting
-        plt.plot(range(1, epochs), np.array(right_hand_val_loss_report_8[1:]), marker='s', linestyle='-', color='r', label='Validation Loss')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss')
-    plt.title('Autoencoder Training & Validation Loss (Right Hand with Bottleneck 8)')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig("right_training_validation_loss_8.png")
-    plt.show()

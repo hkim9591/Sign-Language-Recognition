@@ -25,7 +25,7 @@ if __name__ == '__main__':
 
     bottleneck_size = 10
     model = Left_Hand_landmark_encoder(bottleneck_size)
-    model.load_state_dict(torch.load(f'./left_hand_encoder_{bottleneck_size}.pth', weights_only=False))
+    model.load_state_dict(torch.load(f'./final_models/left_hand_encoder_{bottleneck_size}.pth', weights_only=False))
     model.eval()
 
     batch = next(iter(val_loader))

@@ -23,9 +23,9 @@ if __name__ == '__main__':
 
     val_loader = DataLoader(val_dataset, batch_size=10)
 
-    bottleneck_size = 20
+    bottleneck_size = 10
     model = Pose_landmark_encoder(bottleneck_size)
-    model.load_state_dict(torch.load(f'./pose_encoder_{bottleneck_size}.pth', weights_only=False))
+    model.load_state_dict(torch.load(f'./final_models/pose_encoder_{bottleneck_size}.pth', weights_only=False))
     model.eval()
 
     batch = next(iter(val_loader))
