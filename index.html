@@ -401,16 +401,15 @@
     </ul>
 
     <p>This analysis confirms that most of the information is contained in the first few principal components, with the remaining components capturing increasingly subtle variations.</p>
-    <h2>Future Work</h2>
-
-    <h3>5 Comparison Between PCA and Autoencoder + PCA</h3>
+    <h3>3.5 Comparison Between PCA and Autoencoder + PCA</h3>
     <p>
     To further assess the impact of nonlinear feature extraction, we compared standalone PCA with a combined <strong>Autoencoder + PCA</strong> approach. PCA alone achieved a low reconstruction error between <strong>0.01 and 0.02</strong> across all landmark groups, requiring a total of <strong>42 components</strong> to retain 80% of the variance. In contrast, applying PCA after passing data through an autoencoder resulted in a higher reconstruction error between <strong>0.1 and 0.2</strong>, but required only <strong>14 components</strong> to retain the same 80% variance. This significant reduction suggests that the autoencoder effectively filtered out noise or redundant features, enabling PCA to focus on a much smaller, information-rich subspace. The slightly higher reconstruction error may be due to the autoencoder learning more abstract and compressed representations that sacrifice some low-level detail.
     </p>
     <p>
     Clustering performance was then evaluated using both internal and external metrics. The standalone PCA approach yielded a <strong>silhouette score of 0.336</strong> and a <strong>Davies-Bouldin index of 1.212</strong>, while the Autoencoder + PCA setup achieved a slightly lower <strong>silhouette of 0.303</strong> but a marginally improved <strong>Davies-Bouldin score of 1.175</strong>. Calinski-Harabasz scores remained in a comparable range for both (339.78 vs. 356.58). However, external metrics, such as Adjusted Rand Index (ARI) and Normalized Mutual Information (NMI), were below 0.1 for both methods—indicating that the clustering structure did not align well with ground truth labels. These results suggest that while the unsupervised models can identify some internal structure in the data, it is not sufficiently aligned with the semantic structure of sign labels. This points to a broader challenge: <strong>unsupervised learning alone may be insufficient for capturing the highly nuanced, multimodal nature of sign language without guidance from label supervision</strong>.
     </p>
-
+        
+    <h2>Future Work</h2>
 
     <h3>1. Refinement of Architectures</h3>
     <ul>
