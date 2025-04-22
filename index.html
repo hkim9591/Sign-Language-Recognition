@@ -157,7 +157,7 @@
         <h3>4. Data Reconstruction using Autoencoder</h3>
         <h3>4.1. Autoencoder Architecture</h3>
         <p>
-            For our experiments, we designed a fully connected autoencoder using varying numbers of Linear layers to determine the optimal architecture for compressing and reconstructing facial keypoints. All models employed the ReLU activation function across all layers to introduce non-linearity and facilitate effective feature learning. <mark>Only the x and y coordinates were used as input to the autoencoder. These coordinates were normalized on a per-frame basis before being passed through the autoencoder, and denormalized after reconstruction.</mark>
+            For our experiments, we designed a fully connected autoencoder using varying numbers of Linear layers to determine the optimal architecture for compressing and reconstructing facial keypoints. All models employed the ReLU activation function across all layers to introduce non-linearity and facilitate effective feature learning. Only the x and y coordinates were used as input to the autoencoder. These coordinates were normalized on a per-frame basis before being passed through the autoencoder, and denormalized after reconstruction.
         </p>
         <p>
             We evaluated three different architectures:
@@ -191,8 +191,23 @@
             <li><strong>Reconstruction Visualizations:</strong> To visually assess the model's performance, we overlaid the reconstructed landmark data onto the ground truth landmarks for 10 randomly selected frames from the validation set. This qualitative evaluation provides insight into whether the autoencoder is effectively capturing meaningful features and accurately reconstructing the input data.</li>
             <li><strong>Training and Validation Plots:</strong> Graphs showing the progression of loss during training and validation phases, which help assess the model’s performance and potential overfitting.</li>
         </ul>
-        <h3>5. LSTM</h3>
-        <h3>6. Transformer</h3>
+        <h3>5. Model Architecture</h3>
+        <h3>5.1. LSTM Model (≈2.1 M parameters)</h3>
+        <p>The LSTM variant takes two inputs: the padded frames (64×543×3) and the frame‑validity mask (64). After slicing and normalizing each landmark group, we embed lips, hand, and pose separately into 384‑dim vectors, weight and sum them to yield a (64,512) frame embedding sequence. A masking layer hides padded timesteps, then two stacked bidirectional LSTMs (128 units each) reduce the sequence to a 256‑dim representation. A dropout layer precedes a 250‑way softmax classifier.</p>
+        <div class="figure">
+            <img src="./img/lstm.png" alt="LSTM Architecture" width="1000">
+            <p class="caption">Figure 3: LSTM Architecture</p>
+        </div>
+        <h3>5.2. Transformer Model (≈5.3 M parameters)</h3>
+        <p>The transformer shares the same slicing, normalization, and 512‑dim embedding steps as the LSTM. We add learned positional embeddings and randomly mask 25% of valid frames. The core encoder consists of two blocks of 8‑head self‑attention (64‑dim heads) and 2‑layer feed‑forward subnets (1024→512), each with residual connections and layer normalization. A masked average across frames yields a fixed 512‑dim vector, followed by dropout and a 250‑class softmax.</p>
+        <div class="figure">
+            <img src="./img/transformer.png" alt="Transformer Architecture" width="1000">
+            <p class="caption">Figure 4: Transformer Architecture</p>
+        </div>
+        <h3>5.3. Loss Function</h3>
+        <p>
+            Training minimizes sparse categorical cross‑entropy with label smoothing (ε=0.1), which replaces the one‑hot target with a softened distribution to prevent overconfidence and improve generalization across the 250 classes.
+        </p>
     <div class="section">
         <h2>Results & Discussion</h2>
         <h3>1. PCA</h3>
@@ -213,10 +228,10 @@
 
         <div class="img-container">
             <img src="./pca/src/report/pca_comparison_errors.png" alt="PCA Reconstruction Error vs Number of Components" width="800px">
-            <div class="caption">Fig 1: PCA Reconstruction Error vs Number of Components for both training and validation datasets.</div>
+            <div class="caption">Figure 5: PCA Reconstruction Error vs Number of Components for both training and validation datasets.</div>
         </div>
 
-        <p>Figure 1 shows the reconstruction error (MSE) as a function of the number of principal components. Key observations:</p>
+        <p>Figure 5 shows the reconstruction error (MSE) as a function of the number of principal components. Key observations:</p>
 
         <ul>
             <li>The error decreases dramatically as the number of components increases from 10 to 50</li>
@@ -238,10 +253,10 @@
 
         <div class="img-container">
             <img src="/pca/src/report/pca_components/sample_1_reconstruction.png" alt="Progressive Reconstruction of Facial Landmarks">
-            <div class="caption">Fig 2: Progressive reconstruction of facial landmarks using 1, 5, 10, 25, and 50 components compared to the original sample.</div>
+            <div class="caption">Figure 6: Progressive reconstruction of facial landmarks using 1, 5, 10, 25, and 50 components compared to the original sample.</div>
         </div>
 
-        <p>Figure 2 provides a visual representation of how the reconstruction quality improves with increasing numbers of principal components:</p>
+        <p>Figure 6 provides a visual representation of how the reconstruction quality improves with increasing numbers of principal components:</p>
 
         <ul>
             <li><strong>1 Component (MSE: 0.000473):</strong> Only captures the coarse outline of the face, with significant distortion</li>
@@ -257,10 +272,10 @@
 
         <div class="img-container">
             <img src="/pca/src/report/pca_components/sample_1_pca_coeffs.png" alt="PCA Component Contribution">
-            <div class="caption">Fig 3: Original sample (left) and the absolute coefficient values of the top 50 principal components (right).</div>
+            <div class="caption">Figure 7: Original sample (left) and the absolute coefficient values of the top 50 principal components (right).</div>
         </div>
 
-        <p>Figure 3 illustrates the contribution of individual principal components to the representation of a specific facial landmark sample:</p>
+        <p>Figure 7 illustrates the contribution of individual principal components to the representation of a specific facial landmark sample:</p>
 
         <ul>
             <li>The first few components (particularly components 1-5) have the largest coefficients, indicating they capture the most significant facial variations</li>
@@ -380,20 +395,20 @@
         <h3>2.4. Visualization of Reconstruction and Training Process</h3>
 
         <p>
-            To provide a qualitative assessment of the model's performance, we visualized the ground truth facial keypoints and the corresponding reconstructions generated by the 2-layer ReLU autoencoder. Figure 1 show the reconstruction results for different bottleneck sizes (10, 25, 50, and 100). These visualizations demonstrate that the model can effectively capture the essential features of the facial keypoints and reconstruct them with reasonable accuracy.
+            To provide a qualitative assessment of the model's performance, we visualized the ground truth facial keypoints and the corresponding reconstructions generated by the 2-layer ReLU autoencoder. Figure 8 show the reconstruction results for different bottleneck sizes (10, 25, 50, and 100). These visualizations demonstrate that the model can effectively capture the essential features of the facial keypoints and reconstruct them with reasonable accuracy.
 
             <div class="figure">
                 <img src="./autoencoder/report/2_layer_relu/Combined.png" alt="Reconstruction Visualization" width="1000">
-                <p class="caption">Figure 1: Reconstruction Visualization for 2 Layer Autoencoder with ReLU activation</p>
+                <p class="caption">Figure 8: Reconstruction Visualization for 2 Layer Autoencoder with ReLU activation</p>
             </div>
         </p>
 
         <p>
-            Additionally, Figure 2 illustrates the training and validation loss curves for the 2-layer ReLU autoencoder with a bottleneck size of 25. The plot shows that the model converges effectively, with both training and validation losses decreasing and stabilizing over epochs, indicating that the model is learning effectively without overfitting.
+            Additionally, Figure 9 illustrates the training and validation loss curves for the 2-layer ReLU autoencoder with a bottleneck size of 25. The plot shows that the model converges effectively, with both training and validation losses decreasing and stabilizing over epochs, indicating that the model is learning effectively without overfitting.
         </p>
         <div class="figure">
             <img src="./autoencoder/report/2_layer_relu/b_25/training_validation_loss_25.png" alt="Training and Validation Loss" width="600">
-            <p class="caption">Figure 2: Training and Validation Loss for 2-layer autoencoder with ReLu activation(Bottleneck 25)</p>
+            <p class="caption">Figure 9: Training and Validation Loss for 2-layer autoencoder with ReLu activation(Bottleneck 25)</p>
         </div>
 
         <p><strong>Summary of Key Findings:</strong> </p>
@@ -419,9 +434,66 @@
         Clustering performance was then evaluated using both internal and external metrics. The standalone PCA approach yielded a <strong>silhouette score of 0.336</strong> and a <strong>Davies-Bouldin index of 1.212</strong>, while the Autoencoder + PCA setup achieved a slightly lower <strong>silhouette of 0.303</strong> but a marginally improved <strong>Davies-Bouldin score of 1.175</strong>. Calinski-Harabasz scores remained in a comparable range for both (339.78 vs. 356.58). However, external metrics, such as Adjusted Rand Index (ARI) and Normalized Mutual Information (NMI), were below 0.1 for both methods—indicating that the clustering structure did not align well with ground truth labels. These results suggest that while the unsupervised models can identify some internal structure in the data, it is not sufficiently aligned with the semantic structure of sign labels. This points to a broader challenge: <strong>unsupervised learning alone may be insufficient for capturing the highly nuanced, multimodal nature of sign language without guidance from label supervision</strong>.
     </p>
 
-    <h3>4. LSTM</h3>
+    <h3>4. LSTM & Transformer</h3>
+    <p>
+        Models train for up to 100 epochs using AdamW (lr=1e‑3, weight decay=1e‑5, clipnorm=1.0) and a cosine‐decay learning‑rate schedule. Participant‐held‐out splits ensure signer independence. We checkpoint on validation top‑5 accuracy and employ early stopping to avoid overfitting.
+    </p>
+    <div class="figure">
+        <img src="./img/lstm_result.png" alt="LSTM Acc and Loss" width="1000">
+        <p class="caption">Figure 10: LSTM Acc and Loss</p>
+    </div>
+    <div class="figure">
+        <img src="./img/transformer_result.png" alt="Transformer Acc and Loss" width="1000">
+        <p class="caption">Figure 11: Transformer Acc and Loss"</p>
+    </div>
+    <p>We evaluated both the LSTM and Transformer models on the held‑out test set (39 443 samples) using top‑1, top‑5 and top‑10 accuracy, as well as per‑class precision, recall and F1. The Transformer substantially outperformed the LSTM, achieving 76.88% top‑1 accuracy versus 67.61% (Table 3).</p>
+    <table>
+        <caption>Table 3: Comparison of LSTM and Transformer Models</caption>
+        <thead>
+            <tr>
+                <th>Model</th>
+                <th>Test Accuracy</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>LSTM</td>
+                <td>67.61</td>
+            </tr>
+            <tr>
+                <td>Transformer</td>
+                <td>76.88</td>
+            </tr>
+        </tbody>
+    </table>
+    <p>
+        To illustrate where the model excels, Table 4 shows the top‑10 signs by F1‑score under the Transformer model. Most of these—e.g. “police,” “gum,” “horse,” and “owl”—achieve F1‑score ≥ 0.94, demonstrating that the network reliably distinguishes visually distinctive gestures even in a 250‑class vocabulary.
+    </p>
+    <table>
+        <caption>Table 4: Top‑10 Signs by F1‑score under Transformer Model</caption>
+        <thead>
+          <tr>
+            <th>Sign</th>
+            <th>F1‑score</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>Support</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>police</td><td>0.95</td><td>0.95</td><td>0.94</td><td>175</td></tr>
+          <tr><td>gum</td><td>0.95</td><td>0.93</td><td>0.98</td><td>170</td></tr>
+          <tr><td>horse</td><td>0.94</td><td>0.91</td><td>0.98</td><td>180</td></tr>
+          <tr><td>owl</td><td>0.94</td><td>0.89</td><td>0.98</td><td>172</td></tr>
+          <tr><td>brown</td><td>0.93</td><td>0.95</td><td>0.92</td><td>158</td></tr>
+          <tr><td>see</td><td>0.92</td><td>0.92</td><td>0.92</td><td>171</td></tr>
+          <tr><td>apple</td><td>0.92</td><td>0.92</td><td>0.92</td><td>173</td></tr>
+          <tr><td>cowboy</td><td>0.92</td><td>0.92</td><td>0.93</td><td>144</td></tr>
+          <tr><td>underwear</td><td>0.92</td><td>0.94</td><td>0.90</td><td>186</td></tr>
+          <tr><td>cow</td><td>0.91</td><td>0.87</td><td>0.95</td><td>168</td></tr>
+        </tbody>
+      </table>
 
-    <h3>5. Transformer</h3>
         
     <h2>Conclusion & Future Work</h2>
     <p>In this project, we employed both unsupervised and supervised learning techniques to address the task of sign language recognition and achieved encouraging results. Specifically, PCA and Autoencoders were utilized to reduce dimensionality and extract salient features from the input data. On the supervised side, we implemented LSTM networks and Transformer models to effectively capture the temporal and sequential characteristics of sign gestures.</p>
