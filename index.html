@@ -426,6 +426,28 @@
         <p>
             While the face and pose encoders performed reasonably well after normalization, the left hand, right hand, and pose encoders still exhibited higher reconstruction errors relative to the exceptionally low loss of the face encoder. This suggests they didn't capture their respective landmark features as effectively as the face encoder captured facial features. This could be due to the higher intrinsic variability and complexity of hand/pose shapes and movements, the significant amount of missing hand landmark data (nearly 50%) impacting training stability, or the relative simplicity of the 2-layer architecture for these specific modalities. Potential improvements could involve exploring deeper or convolutional autoencoder architectures, employing more sophisticated techniques for handling missing data beyond zero-filling and masking, experimenting with different normalization strategies tailored for hands/pose, or utilizing modality-specific data augmentation techniques.
         </p>
+        <h3>Integrating Autoencoder with Transformer model:</h3>
+        <p>
+            The final accuracy of the transformer-based classifier integrated with an autoencoder was roughly <b>63%</b>. Below is the training and validation loss plot for the classifier:
+        </p>
+        <div class="figure">
+            <img src="./autoencoder_transformer_loss.png" alt="Training and Validation Loss" width="1000">
+            <p class="caption">Figure 3: Training and Validation Loss for Transformer-based classifier with integrated Autoencoder</p>
+        </div>
+        <p>
+            Integrating the compressed embeddings into a transformer-based classifier resulted in a 8–10% drop in accuracy compared to using raw landmark data. We suspect this performance drop stems from the hand encoders underperforming. They exhibit noticeably higher reconstruction error, unlike the face encoder, which maintains good fidelity. Additionally, the fact that the autoencoders were trained separately from the classifier may contribute to the suboptimal results.
+        </p>
+        <p>
+            The following directions could be explored to further improve the accuracy of the transformer classifier with an autoencoder:
+            <ul>
+                <li>
+                    <b>End-to-end training:</b> Jointly training the encoders with the classifier could allow the system to learn task-specific embeddings, thereby improving downstream accuracy.
+                </li>
+                <li>
+                    <b>Specialized encoding for hands:</b> Given the fine-grained and dynamic nature of hand movements, leveraging attention mechanisms or graph-based encodings may yield better representations than standard compression techniques.
+                </li>
+            </ul> 
+        </p>
     <h3>3. Comparison Between PCA and Autoencoder + PCA</h3>
     <p>
         To further assess the impact of nonlinear feature extraction, we compared standalone PCA with a combined <strong>Autoencoder + PCA</strong> approach. PCA alone achieved a low reconstruction error between <strong>0.01 and 0.02</strong> across all landmark groups, requiring a total of <strong>42 components</strong> to retain 80% of the variance. In contrast, applying PCA after passing data through an autoencoder resulted in a higher reconstruction error between <strong>0.1 and 0.2</strong>, but required only <strong>14 components</strong> to retain the same 80% variance. This significant reduction suggests that the autoencoder effectively filtered out noise or redundant features, enabling PCA to focus on a much smaller, information-rich subspace. The slightly higher reconstruction error may be due to the autoencoder learning more abstract and compressed representations that sacrifice some low-level detail.
